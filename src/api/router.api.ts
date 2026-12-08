@@ -1,0 +1,71 @@
+// router-record.service.ts
+import type { RouterRecord } from '@/types/router.type.ts'
+
+class RouterRecordService {
+  private cache: RouterRecord[] | null = null
+
+  async list(): Promise<RouterRecord[]> {
+    if (this.cache) return this.cache
+
+    // 这里未来换成接口请求
+    const list: RouterRecord[] = [
+      {
+        path: '/welcome',
+        name: 'welcome',
+        nameZh: '首页',
+        filePath: 'welcome/welcome-page',
+        icon: 'Setting',
+      },
+      {
+        path: '/dashboard',
+        name: 'dashboard',
+        nameZh: '企业舆情',
+        filePath: 'dashboard/dashboard-page',
+        icon: 'Collection',
+      },
+      {
+        path: '/company',
+        name: 'company',
+        nameZh: '企业名单',
+        filePath: 'company/company-page',
+        icon: 'List',
+      },
+      {
+        path: '/prompt',
+        name: 'prompt',
+        nameZh: '提示词管理',
+        filePath: 'prompt/prompt-page',
+        icon: 'Burger',
+      },
+      {
+        path: '/ai-provider',
+        name: 'aiProvider',
+        nameZh: 'AI搜索供应商',
+        filePath: 'ai-provider/ai-provider-page',
+        icon: 'Van',
+      },
+      {
+        path: '/tag',
+        name: 'tag',
+        nameZh: '标签管理',
+        filePath: 'tag/tag-page',
+        icon: 'CollectionTag',
+      },
+      {
+        path: '/icon',
+        name: 'icon',
+        nameZh: '图标管理',
+        filePath: 'icon/icon-page',
+        icon: 'Shop',
+      },
+    ]
+    this.cache = list
+    return list
+  }
+
+  clearCache() {
+    this.cache = null
+  }
+}
+
+export const routerRecordService = new RouterRecordService()
