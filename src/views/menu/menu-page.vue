@@ -1,6 +1,6 @@
 <template>
   <el-scrollbar>
-    <el-menu router default-active="/welcome">
+    <el-menu router :default-active="route.path">
       <el-menu-item v-for="item in menuList" :key="item.path" :index="item.path">
         <!-- <el-icon><setting /></el-icon> -->
         <el-icon>
@@ -17,6 +17,9 @@ import { routerRecordService } from '@/api/router.api'
 import { onMounted, ref } from 'vue'
 import type { RouterRecord } from '@/types/router.type'
 import { iconMap, type IconKey } from '@/utils/icon-map'
+import { useRoute } from 'vue-router'
+
+const route = useRoute()
 
 const menuList = ref<RouterRecord[]>([])
 
