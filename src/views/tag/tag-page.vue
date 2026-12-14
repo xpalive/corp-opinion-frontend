@@ -1,6 +1,6 @@
 <template>
   <div>
-    <el-button type="primary" class="add-btn" @click="_openAddTag">新增大标签</el-button>
+    <el-button type="primary" class="add-btn" @click="_openAddTag">新增一级标签</el-button>
     <el-table :data="tagList" :row-key="rowKey" default-expand-all style="width: 100%">
       <el-table-column prop="name" label="标签名称" />
       <el-table-column prop="sort" label="排序" width="80" />
@@ -8,14 +8,8 @@
         <template #default="{ row }">
           <el-button link type="primary" size="small" @click="_move(row, 'up')">上移</el-button>
           <el-button link type="primary" size="small" @click="_move(row, 'down')">下移</el-button>
-          <el-button
-            v-if="!isSub(row)"
-            link
-            type="primary"
-            size="small"
-            @click="_openAddSub(row)"
-          >
-            新增小标签
+          <el-button v-if="!isSub(row)" link type="primary" size="small" @click="_openAddSub(row)">
+            新增二级标签
           </el-button>
           <el-button link type="primary" size="small" @click="_openEdit(row)">修改</el-button>
           <el-button link type="danger" size="small" @click="_remove(row)">删除</el-button>
@@ -57,7 +51,7 @@ const tagList = ref<Tag[]>([])
 
 const isSub = (row: Tag | SubTag): row is SubTag => 'tag_id' in row
 
-// 大标签和小标签来自不同的表，主键会重复，用前缀区分树的节点标识
+// 一级标签和二级标签来自不同的表，主键会重复，用前缀区分树的节点标识
 const rowKey = (row: Tag | SubTag) => `${isSub(row) ? 'sub' : 'tag'}-${row.id}`
 
 const _load = async () => {
@@ -124,8 +118,8 @@ const _move = async (row: Tag | SubTag, direction: 'up' | 'down') => {
 
 const _remove = async (row: Tag | SubTag) => {
   const tip = isSub(row)
-    ? `确定删除小标签「${row.name}」吗？`
-    : `确定删除大标签「${row.name}」及其下所有小标签吗？`
+    ? `确定删除二级标签「${row.name}」吗？`
+    : `确定删除一级标签「${row.name}」及其下所有二级标签吗？`
   try {
     await ElMessageBox.confirm(tip, '提示', { type: 'warning' })
   } catch {
