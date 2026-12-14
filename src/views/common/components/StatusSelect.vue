@@ -12,14 +12,8 @@
 </template>
 
 <script setup lang="ts">
-import { DATA_OWNER_MAP_OPTIONS } from '@/utils/common.const'
-import { computed } from 'vue'
-
-// 这个 StatusOption 只是类型，可选；删掉也能运行
-type StatusOption = {
-  label: string
-  value: string
-}
+import { computed, onMounted } from 'vue'
+import { useDataOwnerStore } from '@/stores/data-owner.store'
 
 const props = defineProps<{
   modelValue?: string | null
@@ -30,7 +24,15 @@ const emit = defineEmits<{
   change: [val: string | null]
 }>()
 
-const options: StatusOption[] = DATA_OWNER_MAP_OPTIONS
+const dataOwnerStore = useDataOwnerStore()
+
+onMounted(() => {
+  dataOwnerStore.loadOwnerList()
+})
+
+const options = computed(() =>
+  (dataOwnerStore.ownerList ?? []).map((item) => ({ label: item.name, value: item.code })),
+)
 
 const modelValue = computed({
   get() {

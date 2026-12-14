@@ -23,7 +23,7 @@
       <el-table-column prop="priority" label="优先级" flex="1" />
       <el-table-column label="数据归属" flex="1">
         <template #default="{ row }">
-          {{ getDictLabel(row.data_owner, DATA_OWNER_MAP) }}
+          {{ getDictLabel(row.data_owner, ownerMap) }}
         </template>
       </el-table-column>
       <el-table-column fixed="right" label="Operations" min-width="120">
@@ -50,7 +50,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import {
   companyDownload,
   companyPaginated,
@@ -62,7 +62,7 @@ import { type PageData, type PageQuery } from '@/types/common.type'
 import { PAGE_SIZES, LAYOUT } from '@/utils/common.const'
 import StatusSelect from '@/views/common/components/StatusSelect.vue'
 import { getDictLabel } from '@/utils/utils'
-import { DATA_OWNER_MAP } from '@/utils/common.const'
+import { useDataOwnerStore } from '@/stores/data-owner.store'
 import CompanyUploadDialog from '@/views/company/company-upload.vue'
 
 const pageData = ref<PageData<Company>>()
@@ -70,6 +70,9 @@ const loading = ref(false)
 const errorMsg = ref('')
 
 const uploadOpen = ref(false)
+
+const dataOwnerStore = useDataOwnerStore()
+const ownerMap = computed(() => dataOwnerStore.ownerMap)
 
 const defQuery = {
   company_name: '',
@@ -88,6 +91,7 @@ const pageQuery = ref<PageQuery>({
 
 onMounted(() => {
   _companyPaginated()
+  dataOwnerStore.loadOwnerList()
 })
 
 const handleSizeChange = (val: number) => {

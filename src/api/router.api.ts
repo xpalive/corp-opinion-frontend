@@ -31,6 +31,13 @@ class RouterRecordService {
         icon: 'List',
       },
       {
+        path: '/data-owner',
+        name: 'dataOwner',
+        nameZh: '数据归属',
+        filePath: 'data-owner/data-owner-page',
+        icon: 'Files',
+      },
+      {
         path: '/prompt',
         name: 'prompt',
         nameZh: '提示词管理',
