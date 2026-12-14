@@ -1,4 +1,4 @@
-import { downloadBlob, post, upload } from '@/utils/request'
+import { del, downloadBlob, post, upload } from '@/utils/request'
 import type { PageData, PageQuery } from '@/types/common.type'
 
 export interface CompanyQueryParam {
@@ -29,4 +29,8 @@ export function companyUpload(formData: FormData) {
 
 export function companyDownload(formData: FormData) {
   return downloadBlob('/company/download', formData)
+}
+
+export function removeById(row: Company) {
+  return del(`/company/${row.id}`)
 }

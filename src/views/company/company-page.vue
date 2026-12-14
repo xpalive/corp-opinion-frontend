@@ -26,6 +26,13 @@
           {{ getDictLabel(row.data_owner, DATA_OWNER_MAP) }}
         </template>
       </el-table-column>
+      <el-table-column fixed="right" label="Operations" min-width="120">
+        <template #default="{ row }">
+          <el-button link type="primary" size="small" @click="_handleRemove(row)">
+            Remove
+          </el-button>
+        </template>
+      </el-table-column>
     </el-table>
     <el-pagination
       v-model:current-page="pageQuery.page"
@@ -47,6 +54,7 @@ import { ref, onMounted } from 'vue'
 import {
   companyDownload,
   companyPaginated,
+  removeById,
   type Company,
   type CompanyQueryParam,
 } from '@/api/company.api'
@@ -120,6 +128,10 @@ const _download_tpl = () => {
   formData.append('data_owner', queryBody.value.data_owner!)
   formData.append('tpl', 'true')
   companyDownload(formData)
+}
+const _handleRemove = async (row: Company) => {
+  await removeById(row)
+  _companyPaginated()
 }
 </script>
 <style scoped></style>
