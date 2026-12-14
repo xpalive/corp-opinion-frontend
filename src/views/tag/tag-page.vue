@@ -3,6 +3,11 @@
     <el-button type="primary" class="add-btn" @click="_openAddTag">新增一级标签</el-button>
     <el-table :data="tagList" :row-key="rowKey" default-expand-all style="width: 100%">
       <el-table-column prop="name" label="标签名称" />
+      <el-table-column label="数据归属">
+        <template #default="{ row }">
+          {{ getDictLabel(row.data_owner, ownerMap) }}
+        </template>
+      </el-table-column>
       <el-table-column prop="sort" label="排序" width="80" />
       <el-table-column label="操作" width="360">
         <template #default="{ row }">
@@ -21,6 +26,9 @@
       <el-form label-width="80px" @submit.prevent>
         <el-form-item label="标签名称" required>
           <el-input v-model="form.name" placeholder="请输入标签名称" @keyup.enter="handleSubmit" />
+        </el-form-item>
+        <el-form-item label="数据归属" required>
+          <StatusSelect v-model="form.data_owner" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -46,8 +54,14 @@ import {
   type SubTag,
   type Tag,
 } from '@/api/tag.api'
+import StatusSelect from '@/views/common/components/StatusSelect.vue'
+import { getDictLabel } from '@/utils/utils'
+import { useDataOwnerStore } from '@/stores/data-owner.store'
 
 const tagList = ref<Tag[]>([])
+
+const dataOwnerStore = useDataOwnerStore()
+const ownerMap = computed(() => dataOwnerStore.ownerMap)
 
 const isSub = (row: Tag | SubTag): row is SubTag => 'tag_id' in row
 
@@ -58,7 +72,10 @@ const _load = async () => {
   tagList.value = await tagTree()
 }
 
-onMounted(_load)
+onMounted(() => {
+  _load()
+  dataOwnerStore.loadOwnerList()
+})
 
 const dialogVisible = ref(false)
 // id 为 0 表示新增，否则为修改
@@ -67,17 +84,25 @@ const form = reactive({
   tagId: 0,
   isSub: false,
   name: '',
+  data_owner: '',
 })
 
 const dialogTitle = computed(() => `${form.id ? '修改' : '新增'}${form.isSub ? '小' : '大'}标签`)
 
 const _openAddTag = () => {
-  Object.assign(form, { id: 0, tagId: 0, isSub: false, name: '' })
+  Object.assign(form, { id: 0, tagId: 0, isSub: false, name: '', data_owner: '' })
   dialogVisible.value = true
 }
 
 const _openAddSub = (row: Tag) => {
-  Object.assign(form, { id: 0, tagId: row.id, isSub: true, name: '' })
+  // 新增二级标签默认继承所属一级标签的数据归属
+  Object.assign(form, {
+    id: 0,
+    tagId: row.id,
+    isSub: true,
+    name: '',
+    data_owner: row.data_owner,
+  })
   dialogVisible.value = true
 }
 
@@ -87,6 +112,7 @@ const _openEdit = (row: Tag | SubTag) => {
     tagId: isSub(row) ? row.tag_id : 0,
     isSub: isSub(row),
     name: row.name,
+    data_owner: row.data_owner,
   })
   dialogVisible.value = true
 }
@@ -96,16 +122,20 @@ const handleSubmit = async () => {
   if (!name) {
     return ElMessage.warning('请输入标签名称')
   }
+  if (!form.data_owner) {
+    return ElMessage.warning('请选择数据归属')
+  }
+  const param = { name, data_owner: form.data_owner }
   if (form.isSub) {
     if (form.id) {
-      await updateSubTag(form.id, { name })
+      await updateSubTag(form.id, param)
     } else {
-      await addSubTag({ tag_id: form.tagId, name })
+      await addSubTag({ tag_id: form.tagId, ...param })
     }
   } else if (form.id) {
-    await updateTag(form.id, { name })
+    await updateTag(form.id, param)
   } else {
-    await addTag({ name })
+    await addTag(param)
   }
   dialogVisible.value = false
   _load()

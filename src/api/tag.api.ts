@@ -4,18 +4,21 @@ export interface SubTag {
   id: number
   tag_id: number
   name: string
+  data_owner: string
   sort: number
 }
 
 export interface Tag {
   id: number
   name: string
+  data_owner: string
   sort: number
   children: SubTag[]
 }
 
 export interface TagParam {
   name: string
+  data_owner: string
 }
 
 export interface SubTagParam extends TagParam {
