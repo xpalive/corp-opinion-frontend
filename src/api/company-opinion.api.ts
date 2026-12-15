@@ -1,0 +1,50 @@
+import { post } from '@/utils/request'
+import type { PageData, PageQuery } from '@/types/common.type'
+
+export interface OpinionQueryParam {
+  data_owner: string
+  ai_provider: string
+}
+
+export interface OpinionCard {
+  id: number
+  company_id: number
+  company_name: string
+  company_credit_code: string
+  data_owner: string
+  ai_provider: string
+  search_time: string
+  next_update_time: string
+}
+
+export interface OpinionReference {
+  id: number
+  content: string | null
+  date: string | null
+  icon: string | null
+  image: string | null
+  title: string | null
+  type: string | null
+  url: string
+  video: string | null
+  web_anchor: string | null
+  website: string | null
+  tag_count: number
+}
+
+export interface OpinionResultDetail extends OpinionCard {
+  content: string
+  finish_reason: string
+  usage: string
+  references: OpinionReference[]
+}
+
+export function opinionPaginated(body: OpinionQueryParam, pageQuery: PageQuery) {
+  return post<PageData<OpinionCard>>('/company_opinion/paginated', body, {
+    params: pageQuery,
+  })
+}
+
+export function opinionResultDetail(body: { result_id: number; ai_provider: string }) {
+  return post<OpinionResultDetail>('/company_opinion/detail', body)
+}

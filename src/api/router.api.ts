@@ -17,10 +17,10 @@ class RouterRecordService {
         icon: 'Setting',
       },
       {
-        path: '/dashboard',
-        name: 'dashboard',
+        path: '/company-opinion',
+        name: 'companyOpinion',
         nameZh: '企业舆情',
-        filePath: 'dashboard/dashboard-page',
+        filePath: 'company-opinion/company-opinion-page',
         icon: 'Collection',
       },
       {
