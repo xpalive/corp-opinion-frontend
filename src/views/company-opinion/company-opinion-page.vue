@@ -79,7 +79,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, type Component } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import {
@@ -89,14 +89,9 @@ import {
 import { aiProviderList, type AiProvider } from '@/api/ai-provider.api'
 import { useDataOwnerStore } from '@/stores/data-owner.store'
 import type { PageData, PageQuery } from '@/types/common.type'
-import QianfanResultPanel from './components/qianfan-result-panel.vue'
+import { providerPanels } from './components/provider-panels'
 
 const PAGE_SIZE = 5
-
-// 不同供应商对应不同的结果展示组件
-const providerPanels: Record<string, Component> = {
-  百度千帆: QianfanResultPanel,
-}
 
 const dataOwnerStore = useDataOwnerStore()
 const ownerList = computed(() => dataOwnerStore.ownerList ?? [])

@@ -1,4 +1,4 @@
-import { del, post, put } from '@/utils/request'
+import { del, get, post, put } from '@/utils/request'
 import type { PageData, PageQuery } from '@/types/common.type'
 
 export interface Prompt {
@@ -14,6 +14,10 @@ export interface PromptParam {
   content: string
   prompt_type: string
   data_owner: string | null
+}
+
+export function promptList(data_owner: string) {
+  return get<Prompt[]>('/prompt/list', { data_owner })
 }
 
 export function promptPaginated(pageQuery: PageQuery) {

@@ -1,0 +1,254 @@
+<template>
+  <div class="custom-search-page">
+    <el-form inline class="search-form">
+      <el-form-item label="数据归属">
+        <StatusSelect v-model="dataOwner" @change="_onOwnerChange" />
+      </el-form-item>
+      <el-form-item label="企业名称">
+        <el-autocomplete
+          v-model="companyName"
+          :fetch-suggestions="_queryCompanies"
+          value-key="company_name"
+          placeholder="请输入企业名称"
+          clearable
+          style="width: 260px"
+          @input="_onCompanyInput"
+          @select="_onCompanySelect"
+          @blur="_validateCompany"
+          @clear="_onCompanyInput"
+        />
+      </el-form-item>
+      <el-form-item label="AI搜索供应商">
+        <el-select v-model="providerId" placeholder="请选择" style="width: 200px">
+          <el-option
+            v-for="item in providerList"
+            :key="item.id"
+            :label="item.name"
+            :value="item.id"
+          />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="提示词">
+        <el-select
+          v-model="promptId"
+          placeholder="请选择提示词"
+          clearable
+          style="width: 240px"
+        >
+          <el-option v-for="item in prompts" :key="item.id" :label="item.name" :value="item.id" />
+        </el-select>
+      </el-form-item>
+      <el-form-item>
+        <el-button type="primary" :loading="loading" @click="_search">搜索</el-button>
+      </el-form-item>
+    </el-form>
+
+    <el-collapse v-if="selectedPrompt" v-model="promptCollapse" class="processed-prompt">
+      <el-collapse-item title="处理后的提示词" name="prompt">
+        <pre class="processed-prompt-content">{{ processedPrompt }}</pre>
+      </el-collapse-item>
+    </el-collapse>
+
+    <div class="result-panel">
+      <component
+        :is="resultPanel"
+        v-if="resultPanel && resultId"
+        :key="`${providerName}-${resultId}`"
+        :result-id="resultId"
+        :ai-provider="providerName"
+      />
+      <div v-else-if="resultId" class="panel-placeholder">该供应商暂不支持结果展示</div>
+      <div v-else class="panel-placeholder">请选择企业并搜索</div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { ElLoading, ElMessage } from 'element-plus'
+import { companyPaginated, type Company } from '@/api/company.api'
+import { aiProviderList, type AiProvider } from '@/api/ai-provider.api'
+import { opinionSearch } from '@/api/company-opinion.api'
+import { promptList as fetchPromptList, type Prompt } from '@/api/prompt.api'
+import { useDataOwnerStore } from '@/stores/data-owner.store'
+import StatusSelect from '@/views/common/components/StatusSelect.vue'
+import { providerPanels } from '@/views/company-opinion/components/provider-panels'
+
+const dataOwnerStore = useDataOwnerStore()
+
+const dataOwner = ref<string | null>('')
+const companyName = ref('')
+const selectedCompany = ref<Company | null>(null)
+const suggestions = ref<Company[]>([])
+const providerList = ref<AiProvider[]>([])
+const providerId = ref(0)
+const prompts = ref<Prompt[]>([])
+const promptId = ref(0)
+const promptCollapse = ref(['prompt'])
+
+const loading = ref(false)
+const resultId = ref(0)
+
+const providerName = computed(
+  () => providerList.value.find((item) => item.id === providerId.value)?.name ?? '',
+)
+const resultPanel = computed(() => providerPanels[providerName.value])
+const selectedPrompt = computed(() => prompts.value.find((item) => item.id === promptId.value))
+// 与后端 PromptService.replace_placeholders 一致：按 $...$ 顺序替换为企业名称
+const processedPrompt = computed(() => {
+  const content = selectedPrompt.value?.content ?? ''
+  const name = selectedCompany.value?.company_name ?? companyName.value.trim()
+  if (!content || !name) return content
+  return content.replace(/\$[^$]*\$/, name)
+})
+
+const _loadPrompts = async () => {
+  if (!dataOwner.value) {
+    prompts.value = []
+    promptId.value = 0
+    return
+  }
+  prompts.value = await fetchPromptList(dataOwner.value)
+  if (!prompts.value.some((item) => item.id === promptId.value)) {
+    promptId.value = prompts.value[0]?.id ?? 0
+  }
+}
+
+onMounted(async () => {
+  await dataOwnerStore.loadOwnerList()
+  dataOwner.value = dataOwnerStore.ownerList?.[0]?.code ?? ''
+  providerList.value = await aiProviderList()
+  providerId.value = providerList.value[0]?.id ?? 0
+  await _loadPrompts()
+})
+
+const _onOwnerChange = async () => {
+  companyName.value = ''
+  selectedCompany.value = null
+  suggestions.value = []
+  promptId.value = 0
+  resultId.value = 0
+  await _loadPrompts()
+}
+
+const _onCompanyInput = () => {
+  if (selectedCompany.value?.company_name !== companyName.value) {
+    selectedCompany.value = null
+  }
+}
+
+const _queryCompanies = async (query: string, cb: (items: Company[]) => void) => {
+  if (!dataOwner.value) {
+    cb([])
+    return
+  }
+  try {
+    const data = await companyPaginated(
+      { company_name: query, data_owner: dataOwner.value },
+      { page: 1, size: 20 },
+    )
+    suggestions.value = data.items
+    cb(data.items)
+  } catch (e) {
+    ElMessage.error((e as Error).message)
+    cb([])
+  }
+}
+
+const _onCompanySelect = (item: Company) => {
+  selectedCompany.value = item
+}
+
+// 输入的企业必须存在于当前数据归属的企业列表中
+const _validateCompany = () => {
+  const name = companyName.value.trim()
+  if (!name) {
+    selectedCompany.value = null
+    return false
+  }
+  if (selectedCompany.value?.company_name === name) return true
+  const match = suggestions.value.find((item) => item.company_name === name)
+  if (match) {
+    selectedCompany.value = match
+    return true
+  }
+  ElMessage.warning('该企业不在当前数据归属的企业列表中')
+  companyName.value = ''
+  selectedCompany.value = null
+  return false
+}
+
+const _search = async () => {
+  if (!dataOwner.value) {
+    ElMessage.warning('请选择数据归属')
+    return
+  }
+  if (!companyName.value.trim()) {
+    ElMessage.warning('请选择企业名称')
+    return
+  }
+  if (!_validateCompany() || !selectedCompany.value) return
+  if (!providerId.value) {
+    ElMessage.warning('请选择AI搜索供应商')
+    return
+  }
+  if (!promptId.value) {
+    ElMessage.warning('请选择提示词')
+    return
+  }
+  loading.value = true
+  const mask = ElLoading.service({ fullscreen: true, text: '搜索中，请稍候...' })
+  try {
+    resultId.value = await opinionSearch({
+      company_id: selectedCompany.value.id,
+      provider_id: providerId.value,
+      prompt_id: promptId.value || undefined,
+    })
+  } catch (e) {
+    ElMessage.error((e as Error).message)
+  } finally {
+    loading.value = false
+    mask.close()
+  }
+}
+</script>
+
+<style scoped>
+.custom-search-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.processed-prompt {
+  border: 1px solid #e4e7ed;
+  border-radius: 6px;
+  background: #f5f7fa;
+  padding: 0 12px;
+}
+.processed-prompt :deep(.el-collapse-item__header),
+.processed-prompt :deep(.el-collapse-item__wrap) {
+  background: transparent;
+  border-bottom: none;
+}
+.processed-prompt-content {
+  margin: 0;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #606266;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.result-panel {
+  min-height: 120px;
+  padding: 12px;
+  border: 1px solid #b3d8ff;
+  border-radius: 6px;
+  background: #f4f9ff;
+}
+.panel-placeholder {
+  padding: 32px 0;
+  text-align: center;
+  color: #909399;
+}
+</style>

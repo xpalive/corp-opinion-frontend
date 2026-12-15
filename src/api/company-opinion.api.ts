@@ -48,3 +48,15 @@ export function opinionPaginated(body: OpinionQueryParam, pageQuery: PageQuery) 
 export function opinionResultDetail(body: { result_id: number; ai_provider: string }) {
   return post<OpinionResultDetail>('/company_opinion/detail', body)
 }
+
+export interface OpinionSearchParam {
+  company_id: number
+  provider_id: number
+  prompt_id?: number
+  next_update_days?: number
+}
+
+export function opinionSearch(body: OpinionSearchParam) {
+  // 搜索耗时较长，单独放宽超时时间到 5 分钟
+  return post<number>('/company_opinion/search', body, { timeout: 5 * 60 * 1000 })
+}
