@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteComponent } from 'vue-router'
 import { defineComponent, h } from 'vue'
 import { routerRecordService } from '@/api/router.api'
+import type { RouterRecord } from '@/types/router.type'
 
 const viewModules = import.meta.glob('@/views/**/*.vue')
 
@@ -36,16 +37,23 @@ const router = createRouter({
   ],
 })
 
+const registerRoute = (routerData: RouterRecord) => {
+  if (routerData.children?.length) {
+    routerData.children.forEach(registerRoute)
+    return
+  }
+  if (!routerData.filePath) return
+  router.addRoute({
+    path: routerData.path,
+    name: routerData.name,
+    component: loadView(routerData.filePath, routerData.nameZh),
+  })
+}
+
 // 命名导出
 export const loadRouterData = async () => {
   const list = await routerRecordService.list()
-  for (const routerData of list) {
-    router.addRoute({
-      path: routerData.path,
-      name: routerData.name,
-      component: loadView(routerData.filePath, routerData.nameZh),
-    })
-  }
+  list.forEach(registerRoute)
 }
 
 // 默认导出

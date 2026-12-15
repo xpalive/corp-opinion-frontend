@@ -5,8 +5,9 @@ export interface RouterRecord {
   path: string
   name: string
   nameZh: string
-  filePath: string
+  filePath?: string
   icon: string
+  children?: RouterRecord[]
 }
 
 export interface RouteRecordComponent {

@@ -31,11 +31,11 @@ class RouterRecordService {
         icon: 'List',
       },
       {
-        path: '/data-owner',
-        name: 'dataOwner',
-        nameZh: '数据归属',
-        filePath: 'data-owner/data-owner-page',
-        icon: 'Files',
+        path: '/custom-search',
+        name: 'customSearch',
+        nameZh: '自定义搜索',
+        filePath: 'custom-search/custom-search-page',
+        icon: 'Search',
       },
       {
         path: '/prompt',
@@ -45,13 +45,6 @@ class RouterRecordService {
         icon: 'Burger',
       },
       {
-        path: '/ai-provider',
-        name: 'aiProvider',
-        nameZh: 'AI搜索供应商',
-        filePath: 'ai-provider/ai-provider-page',
-        icon: 'Van',
-      },
-      {
         path: '/tag',
         name: 'tag',
         nameZh: '标签管理',
@@ -59,11 +52,33 @@ class RouterRecordService {
         icon: 'CollectionTag',
       },
       {
-        path: '/icon',
-        name: 'icon',
-        nameZh: '图标管理',
-        filePath: 'icon/icon-page',
-        icon: 'Shop',
+        path: '/system',
+        name: 'system',
+        nameZh: '系统设置',
+        icon: 'Setting',
+        children: [
+          {
+            path: '/data-owner',
+            name: 'dataOwner',
+            nameZh: '数据归属',
+            filePath: 'data-owner/data-owner-page',
+            icon: 'Files',
+          },
+          {
+            path: '/ai-provider',
+            name: 'aiProvider',
+            nameZh: 'AI搜索供应商',
+            filePath: 'ai-provider/ai-provider-page',
+            icon: 'Van',
+          },
+          {
+            path: '/icon',
+            name: 'icon',
+            nameZh: '图标管理',
+            filePath: 'icon/icon-page',
+            icon: 'Shop',
+          },
+        ],
       },
     ]
     this.cache = list
