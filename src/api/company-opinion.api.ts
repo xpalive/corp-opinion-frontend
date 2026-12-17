@@ -53,6 +53,7 @@ export interface OpinionSearchParam {
   company_id: number
   provider_id: number
   prompt_id?: number
+  keyword?: string
   next_update_days?: number
 }
 

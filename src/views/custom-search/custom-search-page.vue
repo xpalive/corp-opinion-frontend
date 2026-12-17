@@ -1,41 +1,83 @@
 <template>
   <div class="custom-search-page">
-    <el-form inline class="search-form">
-      <el-form-item label="数据归属">
-        <StatusSelect v-model="dataOwner" @change="_onOwnerChange" />
-      </el-form-item>
-      <el-form-item label="企业名称">
-        <el-autocomplete
-          v-model="companyName"
-          :fetch-suggestions="_queryCompanies"
-          value-key="company_name"
-          placeholder="请输入企业名称"
-          clearable
-          style="width: 260px"
-          @input="_onCompanyInput"
-          @select="_onCompanySelect"
-          @blur="_validateCompany"
-          @clear="_onCompanyInput"
-        />
-      </el-form-item>
-      <el-form-item label="AI搜索供应商">
-        <el-select v-model="providerId" placeholder="请选择" style="width: 200px">
-          <el-option
-            v-for="item in providerList"
-            :key="item.id"
-            :label="item.name"
-            :value="item.id"
-          />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="提示词">
-        <el-select v-model="promptId" placeholder="请选择提示词" clearable style="width: 240px">
-          <el-option v-for="item in prompts" :key="item.id" :label="item.name" :value="item.id" />
-        </el-select>
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" :loading="loading" @click="_search">搜索</el-button>
-      </el-form-item>
+    <el-form label-width="110px" class="search-form">
+      <div class="search-panel">
+        <el-row :gutter="16">
+          <el-col :span="8">
+            <el-form-item label="数据归属">
+              <StatusSelect v-model="dataOwner" @change="_onOwnerChange" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
+            <el-form-item label="AI搜索供应商">
+              <el-select v-model="providerId" placeholder="请选择" style="width: 100%">
+                <el-option
+                  v-for="item in providerList"
+                  :key="item.id"
+                  :label="item.name"
+                  :value="item.id"
+                />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
+            <el-form-item label="提示词">
+              <el-select v-model="promptId" placeholder="请选择提示词" clearable style="width: 100%">
+                <el-option
+                  v-for="item in prompts"
+                  :key="item.id"
+                  :label="item.name"
+                  :value="item.id"
+                />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <div class="section-divider"></div>
+
+        <div class="param-group-title">提示词参数</div>
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="企业名称">
+              <el-autocomplete
+                v-model="companyName"
+                :fetch-suggestions="_queryCompanies"
+                value-key="company_name"
+                placeholder="请输入企业名称"
+                clearable
+                style="width: 100%"
+                @input="_onCompanyInput"
+                @select="_onCompanySelect"
+                @blur="_validateCompany"
+                @clear="_onCompanyInput"
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="关键词">
+              <el-select
+                v-model="keyword"
+                placeholder="请选择关键词"
+                clearable
+                filterable
+                style="width: 100%"
+              >
+                <el-option
+                  v-for="item in keywordOptions"
+                  :key="item.value"
+                  :label="item.label"
+                  :value="item.value"
+                />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <div class="search-actions">
+          <el-button type="primary" :loading="loading" @click="_search">搜索</el-button>
+        </div>
+      </div>
     </el-form>
 
     <el-collapse v-if="selectedPrompt" v-model="promptCollapse" class="processed-prompt">
@@ -65,6 +107,7 @@ import { companyPaginated, type Company } from '@/api/company.api'
 import { aiProviderList, type AiProvider } from '@/api/ai-provider.api'
 import { opinionSearch } from '@/api/company-opinion.api'
 import { promptList as fetchPromptList, type Prompt } from '@/api/prompt.api'
+import { tagCategories, tagSubNames } from '@/api/tag.api'
 import { useDataOwnerStore } from '@/stores/data-owner.store'
 import StatusSelect from '@/views/common/components/StatusSelect.vue'
 import { providerPanels } from '@/views/company-opinion/components/provider-panels'
@@ -80,6 +123,8 @@ const providerId = ref(0)
 const prompts = ref<Prompt[]>([])
 const promptId = ref(0)
 const promptCollapse = ref(['prompt'])
+const keyword = ref('')
+const keywordOptions = ref<{ label: string; value: string }[]>([])
 
 const loading = ref(false)
 const resultId = ref(0)
@@ -89,12 +134,15 @@ const providerName = computed(
 )
 const resultPanel = computed(() => providerPanels[providerName.value])
 const selectedPrompt = computed(() => prompts.value.find((item) => item.id === promptId.value))
-// 与后端 PromptService.replace_placeholders 一致：按 $...$ 顺序替换为企业名称
+// 与后端 PromptService.replace_placeholders 一致：按 $...$ 顺序替换为企业名称、关键词
 const processedPrompt = computed(() => {
   const content = selectedPrompt.value?.content ?? ''
   const name = selectedCompany.value?.company_name ?? companyName.value.trim()
   if (!content || !name) return content
-  return content.replace(/\$[^$]*\$/, name)
+  const values = [name]
+  if (keyword.value) values.push(keyword.value)
+  let index = 0
+  return content.replace(/\$[^$]*\$/g, (match) => values[index++] ?? match)
 })
 
 const _loadPrompts = async () => {
@@ -109,12 +157,24 @@ const _loadPrompts = async () => {
   }
 }
 
+const _loadKeywordOptions = async () => {
+  const categories = await tagCategories()
+  const list = await Promise.all(
+    categories.map(async (category) => {
+      const names = await tagSubNames(category)
+      return { label: category, value: names }
+    }),
+  )
+  keywordOptions.value = list.filter((item) => item.value)
+}
+
 onMounted(async () => {
   await dataOwnerStore.loadOwnerList()
   dataOwner.value = dataOwnerStore.ownerList?.[0]?.code ?? ''
   providerList.value = await aiProviderList()
   providerId.value = providerList.value[0]?.id ?? 0
   await _loadPrompts()
+  await _loadKeywordOptions()
 })
 
 const _onOwnerChange = async () => {
@@ -198,6 +258,7 @@ const _search = async () => {
       company_id: selectedCompany.value.id,
       provider_id: providerId.value,
       prompt_id: promptId.value || undefined,
+      keyword: keyword.value || undefined,
     })
   } catch (e) {
     ElMessage.error((e as Error).message)
@@ -213,6 +274,28 @@ const _search = async () => {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+.search-panel {
+  padding: 16px 16px 4px;
+  border: 1px solid #e4e7ed;
+  border-radius: 6px;
+  background: #fff;
+}
+.section-divider {
+  height: 1px;
+  margin-bottom: 16px;
+  background: #e4e7ed;
+}
+.param-group-title {
+  margin-bottom: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #303133;
+}
+.search-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
 }
 .processed-prompt {
   border: 1px solid #e4e7ed;

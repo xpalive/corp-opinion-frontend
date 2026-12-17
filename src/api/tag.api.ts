@@ -39,6 +39,10 @@ export function tagCategories() {
   return get<string[]>('/tag/categories')
 }
 
+export function tagSubNames(data_category: string) {
+  return get<string>('/tag/sub/names', { data_category })
+}
+
 export function addTag(body: TagParam) {
   return post<number>('/tag', body)
 }
