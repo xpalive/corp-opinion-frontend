@@ -29,12 +29,7 @@
         </el-select>
       </el-form-item>
       <el-form-item label="提示词">
-        <el-select
-          v-model="promptId"
-          placeholder="请选择提示词"
-          clearable
-          style="width: 240px"
-        >
+        <el-select v-model="promptId" placeholder="请选择提示词" clearable style="width: 240px">
           <el-option v-for="item in prompts" :key="item.id" :label="item.name" :value="item.id" />
         </el-select>
       </el-form-item>
