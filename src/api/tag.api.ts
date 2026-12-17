@@ -4,21 +4,21 @@ export interface SubTag {
   id: number
   tag_id: number
   name: string
-  data_owner: string
+  data_category: string
   sort: number
 }
 
 export interface Tag {
   id: number
   name: string
-  data_owner: string
+  data_category: string
   sort: number
   children: SubTag[]
 }
 
 export interface TagParam {
   name: string
-  data_owner: string
+  data_category: string
 }
 
 export interface SubTagParam extends TagParam {
@@ -33,6 +33,10 @@ export interface TagMoveParam {
 
 export function tagTree() {
   return get<Tag[]>('/tag/tree')
+}
+
+export function tagCategories() {
+  return get<string[]>('/tag/categories')
 }
 
 export function addTag(body: TagParam) {
