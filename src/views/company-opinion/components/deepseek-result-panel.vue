@@ -179,9 +179,12 @@ onMounted(async () => {
 }
 .ref-meta {
   display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
   margin-top: 4px;
   font-size: 12px;
+  line-height: 1.5;
   color: #909399;
 }
 .ref-content {

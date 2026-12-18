@@ -1,6 +1,6 @@
 import type { Component } from 'vue'
-import QianfanResultPanel from './qianfan-result-panel.vue'
-import DeepSeekResultPanel from './deepseek-result-panel.vue'
+import QianfanResultPanel from '@/views/company-opinion/components/qianfan-result-panel.vue'
+import DeepSeekResultPanel from '@/views/company-opinion/components/deepseek-result-panel.vue'
 
 // 不同供应商对应不同的结果展示组件
 export const providerPanels: Record<string, Component> = {
