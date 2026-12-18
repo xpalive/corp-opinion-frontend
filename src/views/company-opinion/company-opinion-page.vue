@@ -89,7 +89,7 @@ import {
 import { aiProviderList, type AiProvider } from '@/api/ai-provider.api'
 import { useDataOwnerStore } from '@/stores/data-owner.store'
 import type { PageData, PageQuery } from '@/types/common.type'
-import { providerPanels } from './components/provider-panels'
+import { providerPanels } from '@/utils/provider-panels'
 
 const PAGE_SIZE = 5
 

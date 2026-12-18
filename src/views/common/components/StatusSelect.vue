@@ -2,7 +2,7 @@
 <template>
   <el-select
     v-model="modelValue"
-    placeholder="请选择业务类型"
+    placeholder="请选择数据归属"
     clearable
     @change="handleChange"
     style="width: 200px"

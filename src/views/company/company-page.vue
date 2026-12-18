@@ -15,9 +15,19 @@
         <el-button @click="_openUpload">上传</el-button>
         <el-button @click="_download">下载</el-button>
         <el-button @click="_download_tpl">下载模版</el-button>
+        <el-button @click="_openAdd">新增</el-button>
+        <el-button type="danger" :disabled="!selectedRows.length" @click="_batchRemove">
+          批量删除
+        </el-button>
       </el-form-item>
     </el-form>
-    <el-table :data="pageData?.items" style="width: 100%">
+    <el-table
+      :data="pageData?.items"
+      row-key="id"
+      style="width: 100%"
+      @selection-change="_onSelectionChange"
+    >
+      <el-table-column type="selection" width="55" />
       <el-table-column fixed prop="company_name" label="企业名称" flex="5" />
       <el-table-column prop="company_credit_code" label="统一社会信用代码" flex="3" />
       <el-table-column prop="priority" label="优先级" flex="1" />
@@ -26,11 +36,10 @@
           {{ getDictLabel(row.data_owner, ownerMap) }}
         </template>
       </el-table-column>
-      <el-table-column fixed="right" label="Operations" min-width="120">
+      <el-table-column fixed="right" label="操作" min-width="160">
         <template #default="{ row }">
-          <el-button link type="primary" size="small" @click="_handleRemove(row)">
-            Remove
-          </el-button>
+          <el-button link type="primary" size="small" @click="_openEdit(row)">修改</el-button>
+          <el-button link type="danger" size="small" @click="_handleRemove(row)">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -47,14 +56,44 @@
   </div>
   <!-- 上传弹窗组件 -->
   <CompanyUploadDialog v-model="uploadOpen" @success="_onUploadSuccess" />
+
+  <el-dialog
+    v-model="dialogVisible"
+    :title="form.id ? '修改企业' : '新增企业'"
+    width="520px"
+    :close-on-click-modal="false"
+  >
+    <el-form label-width="130px" @submit.prevent>
+      <el-form-item label="企业名称" required>
+        <el-input v-model="form.company_name" placeholder="请输入企业名称" />
+      </el-form-item>
+      <el-form-item label="统一社会信用代码" required>
+        <el-input v-model="form.company_credit_code" placeholder="请输入统一社会信用代码" />
+      </el-form-item>
+      <el-form-item label="优先级" required>
+        <el-input-number v-model="form.priority" :min="0" />
+      </el-form-item>
+      <el-form-item label="数据归属" required>
+        <StatusSelect v-model="form.data_owner" />
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="dialogVisible = false">取消</el-button>
+      <el-button type="primary" @click="handleSubmit">确定</el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import {
+  addCompany,
+  batchDeleteCompany,
   companyDownload,
   companyPaginated,
   removeById,
+  updateCompany,
   type Company,
   type CompanyQueryParam,
 } from '@/api/company.api'
@@ -133,9 +172,102 @@ const _download_tpl = () => {
   formData.append('tpl', 'true')
   companyDownload(formData)
 }
+const selectedRows = ref<Company[]>([])
+
+const _onSelectionChange = (rows: Company[]) => {
+  selectedRows.value = rows
+}
+
+const _batchRemove = async () => {
+  if (!selectedRows.value.length) return
+  try {
+    await ElMessageBox.confirm(`确定删除选中的 ${selectedRows.value.length} 家企业吗？`, '提示', {
+      type: 'warning',
+    })
+  } catch {
+    return
+  }
+  await batchDeleteCompany(selectedRows.value.map((row) => row.id))
+  selectedRows.value = []
+  _companyPaginated()
+}
+
 const _handleRemove = async (row: Company) => {
+  try {
+    await ElMessageBox.confirm(`确定删除企业「${row.company_name}」吗？`, '提示', {
+      type: 'warning',
+    })
+  } catch {
+    return
+  }
   await removeById(row)
   _companyPaginated()
+}
+
+const dialogVisible = ref(false)
+const form = reactive({
+  id: 0,
+  company_name: '',
+  company_credit_code: '',
+  priority: 0,
+  data_owner: '',
+})
+
+const _openAdd = () => {
+  Object.assign(form, {
+    id: 0,
+    company_name: '',
+    company_credit_code: '',
+    priority: 0,
+    data_owner: '',
+  })
+  dialogVisible.value = true
+}
+
+const _openEdit = (row: Company) => {
+  Object.assign(form, {
+    id: row.id,
+    company_name: row.company_name,
+    company_credit_code: row.company_credit_code,
+    priority: row.priority,
+    data_owner: row.data_owner,
+  })
+  dialogVisible.value = true
+}
+
+const handleSubmit = async () => {
+  const companyName = (form.company_name || '').trim()
+  const creditCode = (form.company_credit_code || '').trim()
+  const dataOwner = (form.data_owner || '').trim()
+  if (!companyName) {
+    return ElMessage.warning('请输入企业名称')
+  }
+  if (!creditCode) {
+    return ElMessage.warning('请输入统一社会信用代码')
+  }
+  if (form.priority === null || form.priority === undefined || Number.isNaN(form.priority)) {
+    return ElMessage.warning('请输入优先级')
+  }
+  if (!dataOwner) {
+    return ElMessage.warning('请选择数据归属')
+  }
+  const param = {
+    company_name: companyName,
+    company_credit_code: creditCode,
+    priority: form.priority,
+    data_owner: dataOwner,
+  }
+  try {
+    if (form.id) {
+      await updateCompany(form.id, param)
+    } else {
+      await addCompany(param)
+    }
+    dialogVisible.value = false
+    _companyPaginated()
+  } catch (e) {
+    ElMessage.error((e as Error).message)
+  }
 }
 </script>
 <style scoped></style>
