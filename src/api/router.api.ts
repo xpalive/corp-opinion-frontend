@@ -65,6 +65,13 @@ class RouterRecordService {
             icon: 'Files',
           },
           {
+            path: '/cron-expression',
+            name: 'cronExpression',
+            nameZh: '定时策略管理',
+            filePath: 'cron-expression/cron-expression-page',
+            icon: 'Timer',
+          },
+          {
             path: '/ai-provider',
             name: 'aiProvider',
             nameZh: 'AI搜索供应商',
