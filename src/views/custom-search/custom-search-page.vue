@@ -14,7 +14,7 @@
                 <el-option
                   v-for="item in providerList"
                   :key="item.id"
-                  :label="item.name"
+                  :label="item.ai_name"
                   :value="item.id"
                 />
               </el-select>
@@ -130,7 +130,7 @@ const loading = ref(false)
 const resultId = ref(0)
 
 const providerName = computed(
-  () => providerList.value.find((item) => item.id === providerId.value)?.name ?? '',
+  () => providerList.value.find((item) => item.id === providerId.value)?.ai_name ?? '',
 )
 const resultPanel = computed(() => providerPanels[providerName.value])
 const selectedPrompt = computed(() => prompts.value.find((item) => item.id === promptId.value))
@@ -171,7 +171,7 @@ const _loadKeywordOptions = async () => {
 onMounted(async () => {
   await dataOwnerStore.loadOwnerList()
   dataOwner.value = dataOwnerStore.ownerList?.[0]?.code ?? ''
-  providerList.value = await aiProviderList()
+  providerList.value = await aiProviderList(true)
   providerId.value = providerList.value[0]?.id ?? 0
   await _loadPrompts()
   await _loadKeywordOptions()

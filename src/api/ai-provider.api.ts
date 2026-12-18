@@ -1,38 +1,18 @@
-import { del, get, post, put } from '@/utils/request'
+import { get, put } from '@/utils/request'
 
 export interface AiProvider {
   id: number
-  name: string
+  ai_key: string
+  ai_name: string
   icon: string
   config_template: string
   config: string
   enabled: boolean
+  sort: number
 }
 
-export interface AiProviderCreateParam {
-  name: string
-  icon: string
-}
-
-export interface AiProviderUpdateParam {
-  name: string
-  icon: string
-}
-
-export function aiProviderList() {
-  return get<AiProvider[]>('/ai_provider/list')
-}
-
-export function addAiProvider(body: AiProviderCreateParam) {
-  return post<number>('/ai_provider', body)
-}
-
-export function updateAiProvider(id: number, body: AiProviderUpdateParam) {
-  return put<void>(`/ai_provider/${id}`, body)
-}
-
-export function updateAiProviderTemplate(id: number, configTemplate: string) {
-  return put<void>(`/ai_provider/${id}/template`, { config_template: configTemplate })
+export function aiProviderList(enabledOnly = false) {
+  return get<AiProvider[]>('/ai_provider/list', { enabled_only: enabledOnly })
 }
 
 export function updateAiProviderConfig(id: number, config: string) {
@@ -43,6 +23,10 @@ export function updateAiProviderEnabled(id: number, enabled: boolean) {
   return put<void>(`/ai_provider/${id}/enabled`, { enabled })
 }
 
-export function removeAiProvider(id: number) {
-  return del<void>(`/ai_provider/${id}`)
+export function updateAiProviderIcon(id: number, icon: string) {
+  return put<void>(`/ai_provider/${id}/icon`, { icon })
+}
+
+export function updateAiProviderSort(id: number, sort: number) {
+  return put<void>(`/ai_provider/${id}/sort`, { sort })
 }

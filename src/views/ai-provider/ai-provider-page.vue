@@ -1,7 +1,6 @@
 <template>
   <div class="ai-provider-page">
     <div class="toolbar">
-      <el-button type="primary" @click="_openAdd">新增</el-button>
       <el-button @click="_refresh">刷新</el-button>
     </div>
 
@@ -19,9 +18,10 @@
           <el-icon :size="26">
             <component :is="iconMap[iconOf(item.icon)]" />
           </el-icon>
-          <span class="card-name">{{ item.name }}</span>
+          <span class="card-name">{{ item.ai_name }}</span>
           <el-tag v-if="!item.enabled" type="info" size="small">已禁用</el-tag>
         </div>
+        <div class="card-sort">排序：{{ item.sort }}</div>
         <div class="card-actions" @click.stop>
           <el-button link type="primary" size="small" @click="_openEdit(item)">修改</el-button>
           <el-button
@@ -32,7 +32,6 @@
           >
             {{ item.enabled ? '禁用' : '启用' }}
           </el-button>
-          <el-button link type="danger" size="small" @click="_remove(item)">删除</el-button>
         </div>
       </el-card>
     </div>
@@ -41,26 +40,8 @@
       <div class="config-panel">
         <div class="panel-header">
           <span class="panel-title">配置项模版说明</span>
-          <span>
-            <el-button
-              v-if="templateEditing"
-              link
-              type="primary"
-              size="small"
-              @click="_formatTemplate"
-            >
-              格式化
-            </el-button>
-            <el-button link type="primary" size="small" @click="_toggleTemplateEdit">
-              {{ templateEditing ? '保存' : '修改' }}
-            </el-button>
-          </span>
         </div>
-        <JsonCodeEditor
-          v-model="templateText"
-          :readonly="!templateEditing"
-          placeholder="请输入 JSONC 模版说明"
-        />
+        <JsonCodeEditor v-model="templateText" :readonly="true" />
       </div>
       <div class="config-panel">
         <div class="panel-header">
@@ -88,13 +69,10 @@
       </div>
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="form.id ? '修改供应商' : '新增供应商'" width="520px">
-      <el-form label-width="110px" @submit.prevent>
-        <el-form-item label="供应商名称" required>
-          <el-input v-model="form.name" placeholder="请输入供应商名称" />
-        </el-form-item>
+    <el-dialog v-model="editDialogVisible" title="修改" width="420px">
+      <el-form label-width="80px" @submit.prevent>
         <el-form-item label="图标">
-          <el-select v-model="form.icon" filterable clearable placeholder="默认图标">
+          <el-select v-model="editForm.icon" filterable clearable placeholder="默认图标">
             <el-option v-for="key in iconKeys" :key="key" :label="key" :value="key">
               <div class="icon-option">
                 <el-icon><component :is="iconMap[key]" /></el-icon>
@@ -103,10 +81,13 @@
             </el-option>
           </el-select>
         </el-form-item>
+        <el-form-item label="排序">
+          <el-input-number v-model="editForm.sort" :min="0" />
+        </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSubmit">确定</el-button>
+        <el-button @click="editDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="_submitEdit">确定</el-button>
       </template>
     </el-dialog>
   </div>
@@ -115,16 +96,13 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { applyEdits, format, parse, type ParseError } from 'jsonc-parser'
+import { ElMessage } from 'element-plus'
 import {
-  addAiProvider,
   aiProviderList,
-  removeAiProvider,
-  updateAiProvider,
   updateAiProviderConfig,
   updateAiProviderEnabled,
-  updateAiProviderTemplate,
+  updateAiProviderIcon,
+  updateAiProviderSort,
   type AiProvider,
 } from '@/api/ai-provider.api'
 import { iconMap, type IconKey } from '@/utils/icon-map'
@@ -139,7 +117,6 @@ const providerList = ref<AiProvider[]>([])
 const selectedId = ref(0)
 const selected = computed(() => providerList.value.find((item) => item.id === selectedId.value))
 const templateText = ref('')
-const templateEditing = ref(false)
 const configText = ref('')
 const configEditing = ref(false)
 
@@ -149,45 +126,12 @@ const _load = async (selectId?: number) => {
     providerList.value.find((item) => item.id === (selectId ?? selectedId.value)) ??
     providerList.value[0]
   selectedId.value = target?.id ?? 0
-  templateText.value = target?.config_template ?? '{}'
-  templateEditing.value = false
+  templateText.value = target?.config_template ?? ''
   configText.value = target?.config ?? ''
   configEditing.value = false
 }
 
 onMounted(() => _load())
-
-const _saveTemplate = async () => {
-  if (!selected.value) return
-  await updateAiProviderTemplate(selected.value.id, templateText.value)
-  selected.value.config_template = templateText.value
-  templateEditing.value = false
-}
-
-const _toggleTemplateEdit = () => {
-  if (templateEditing.value) {
-    _saveTemplate()
-  } else {
-    templateEditing.value = true
-  }
-}
-
-// 格式化 JSONC 模版说明，保留注释
-const _formatTemplate = () => {
-  const text = templateText.value.trim()
-  if (!text) {
-    templateText.value = '{}'
-    return
-  }
-  const errors: ParseError[] = []
-  parse(text, errors, { allowTrailingComma: true })
-  if (errors.length) {
-    ElMessage.error('模版说明不是合法的 JSONC，无法格式化')
-    return
-  }
-  const edits = format(text, undefined, { tabSize: 2, insertSpaces: true })
-  templateText.value = applyEdits(text, edits)
-}
 
 const _toggleConfigEdit = () => {
   if (configEditing.value) {
@@ -228,11 +172,10 @@ const _saveConfig = async () => {
   return true
 }
 
-// 离开当前供应商前，保存仍在编辑中的内容
+// 离开当前供应商前，保存仍在编辑中的配置项
 const _savePending = async () => {
   if (!selected.value) return true
   if (configEditing.value && !(await _saveConfig())) return false
-  if (templateEditing.value) await _saveTemplate()
   return true
 }
 
@@ -241,7 +184,6 @@ const _select = async (item: AiProvider) => {
   if (!(await _savePending())) return
   selectedId.value = item.id
   templateText.value = item.config_template
-  templateEditing.value = false
   configText.value = item.config
   configEditing.value = false
 }
@@ -256,59 +198,30 @@ const _toggle = async (item: AiProvider) => {
   item.enabled = !item.enabled
 }
 
-const dialogVisible = ref(false)
-// id 为 0 表示新增
-const form = reactive({
+const editDialogVisible = ref(false)
+const editForm = reactive({
   id: 0,
-  name: '',
   icon: '',
+  sort: 0,
 })
-
-const _openAdd = () => {
-  Object.assign(form, { id: 0, name: '', icon: '' })
-  dialogVisible.value = true
-}
 
 const _openEdit = async (item: AiProvider) => {
   if (!(await _savePending())) return
-  Object.assign(form, {
-    id: item.id,
-    name: item.name,
-    icon: item.icon,
-  })
-  dialogVisible.value = true
+  editForm.id = item.id
+  editForm.icon = item.icon
+  editForm.sort = item.sort
+  editDialogVisible.value = true
 }
 
-const handleSubmit = async () => {
-  const name = form.name.trim()
-  if (!name) {
-    return ElMessage.warning('请输入供应商名称')
-  }
+const _submitEdit = async () => {
   try {
-    if (form.id) {
-      await updateAiProvider(form.id, { name, icon: form.icon })
-      dialogVisible.value = false
-      await _load()
-    } else {
-      if (!(await _savePending())) return
-      const id = await addAiProvider({ name, icon: form.icon })
-      dialogVisible.value = false
-      await _load(id)
-    }
+    await updateAiProviderIcon(editForm.id, editForm.icon)
+    await updateAiProviderSort(editForm.id, editForm.sort)
+    editDialogVisible.value = false
+    await _load(editForm.id)
   } catch (e) {
     ElMessage.error((e as Error).message)
   }
-}
-
-const _remove = async (item: AiProvider) => {
-  if (!(await _savePending())) return
-  try {
-    await ElMessageBox.confirm(`确定删除供应商「${item.name}」吗？`, '提示', { type: 'warning' })
-  } catch {
-    return
-  }
-  await removeAiProvider(item.id)
-  await _load()
 }
 
 onBeforeRouteLeave(() => _savePending())
@@ -357,6 +270,11 @@ onBeforeRouteLeave(() => _savePending())
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.card-sort {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #909399;
 }
 .card-actions {
   display: flex;

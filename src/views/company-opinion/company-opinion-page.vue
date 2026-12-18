@@ -12,9 +12,9 @@
     <el-tabs v-model="aiProvider" class="provider-tabs" @tab-change="_onTabChange">
       <el-tab-pane
         v-for="provider in providerList"
-        :key="provider.name"
-        :label="provider.name"
-        :name="provider.name"
+        :key="provider.ai_key"
+        :label="provider.ai_name"
+        :name="provider.ai_name"
       />
     </el-tabs>
 
@@ -123,9 +123,9 @@ const _load = async () => {
 
 onMounted(async () => {
   await dataOwnerStore.loadOwnerList()
-  providerList.value = await aiProviderList()
+  providerList.value = await aiProviderList(true)
   dataOwner.value = ownerList.value[0]?.code ?? ''
-  aiProvider.value = providerList.value[0]?.name ?? ''
+  aiProvider.value = providerList.value[0]?.ai_name ?? ''
   await _load()
 })
 
