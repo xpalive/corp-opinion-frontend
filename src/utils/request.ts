@@ -87,7 +87,7 @@ export function del<T>(
 export function upload<T>(
   url: string,
   formData: FormData,
-  config?: Omit<InternalAxiosRequestConfig, 'data'>,
+  config?: Partial<Omit<InternalAxiosRequestConfig, 'data'>>,
 ): Promise<T> {
   return service.post(url, formData, config).then((resp) => resp.data?.data as T)
 }
