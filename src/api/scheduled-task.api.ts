@@ -14,6 +14,32 @@ export interface ScheduledTask {
   cron_description: string
   config: Record<string, any>
   enabled: boolean
+  runtime_status: 'stopped' | 'waiting' | 'running'
+  next_run_time: string | null
+}
+
+export interface FailedCompany {
+  company_name: string
+  reason: string
+}
+
+export interface TaskRuntime {
+  task_id: number
+  status: 'stopped' | 'waiting' | 'running'
+  next_run_time: string | null
+  total: number
+  current_index: number
+  current_company: string
+  model_name: string
+  prompt: string
+  current_start_time: string | null
+  round_start_time: string | null
+  round_end_time: string | null
+  success_count: number
+  fail_count: number
+  failed_companies: FailedCompany[]
+  skipped_at: string | null
+  error: string | null
 }
 
 export interface ScheduledTaskParam {
@@ -21,7 +47,7 @@ export interface ScheduledTaskParam {
   task_type: string
   cron_expression: string
   cron_description: string
-  config: Record<string, any>
+  config: Record<string, unknown>
   enabled: boolean
 }
 
@@ -43,4 +69,20 @@ export function updateScheduledTask(id: number, body: ScheduledTaskParam) {
 
 export function removeScheduledTask(id: number) {
   return del<void>(`/scheduled_task/${id}`)
+}
+
+export function startScheduledTask(id: number) {
+  return post<void>(`/scheduled_task/${id}/start`)
+}
+
+export function stopScheduledTask(id: number) {
+  return post<void>(`/scheduled_task/${id}/stop`)
+}
+
+export function runScheduledTaskNow(id: number) {
+  return post<void>(`/scheduled_task/${id}/run`)
+}
+
+export function scheduledTaskRuntime(id: number) {
+  return get<TaskRuntime>(`/scheduled_task/${id}/runtime`)
 }
