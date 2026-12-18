@@ -29,7 +29,7 @@
     >
       <el-table-column type="selection" width="55" />
       <el-table-column fixed prop="company_name" label="企业名称" flex="5" />
-      <el-table-column prop="company_credit_code" label="统一社会信用代码" flex="3" />
+      <el-table-column prop="company_credit_code" label="统信代码" flex="3" />
       <el-table-column prop="priority" label="优先级" flex="1" />
       <el-table-column label="数据归属" flex="1">
         <template #default="{ row }">
@@ -67,8 +67,8 @@
       <el-form-item label="企业名称" required>
         <el-input v-model="form.company_name" placeholder="请输入企业名称" />
       </el-form-item>
-      <el-form-item label="统一社会信用代码" required>
-        <el-input v-model="form.company_credit_code" placeholder="请输入统一社会信用代码" />
+      <el-form-item label="统信代码" required>
+        <el-input v-model="form.company_credit_code" placeholder="请输入统信代码" />
       </el-form-item>
       <el-form-item label="优先级" required>
         <el-input-number v-model="form.priority" :min="0" />
@@ -243,7 +243,7 @@ const handleSubmit = async () => {
     return ElMessage.warning('请输入企业名称')
   }
   if (!creditCode) {
-    return ElMessage.warning('请输入统一社会信用代码')
+    return ElMessage.warning('请输入统信代码')
   }
   if (form.priority === null || form.priority === undefined || Number.isNaN(form.priority)) {
     return ElMessage.warning('请输入优先级')

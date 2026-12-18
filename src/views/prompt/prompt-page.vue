@@ -11,17 +11,9 @@
       </el-table-column>
       <el-table-column label="提示词内容">
         <template #default="{ row }">
-          <el-popover
-            placement="top-start"
-            :width="560"
-            trigger="hover"
-            popper-class="prompt-content-popover"
-          >
-            <template #reference>
-              <span class="content-text">{{ row.content }}</span>
-            </template>
-            <pre class="prompt-content-full">{{ row.content }}</pre>
-          </el-popover>
+          <LongTextPopover :content="row.content">
+            <span class="content-text">{{ row.content }}</span>
+          </LongTextPopover>
         </template>
       </el-table-column>
       <el-table-column label="操作" width="220">
@@ -88,6 +80,7 @@ import {
 import { type PageData, type PageQuery } from '@/types/common.type'
 import { PAGE_SIZES, LAYOUT } from '@/utils/common.const'
 import StatusSelect from '@/views/common/components/StatusSelect.vue'
+import LongTextPopover from '@/views/common/components/LongTextPopover.vue'
 import { getDictLabel } from '@/utils/utils'
 import { useDataOwnerStore } from '@/stores/data-owner.store'
 
@@ -214,28 +207,5 @@ const _remove = async (row: Prompt) => {
 }
 .content-text:hover {
   color: #409eff;
-}
-</style>
-
-<style>
-.el-popover.prompt-content-popover.el-popper {
-  background: #f4f9ff;
-  border-color: #b3d8ff;
-  box-shadow: 0 4px 16px rgba(64, 158, 255, 0.15);
-}
-.prompt-content-popover.el-popper .el-popper__arrow::before {
-  background: #f4f9ff;
-  border-color: #b3d8ff;
-}
-.prompt-content-popover .prompt-content-full {
-  margin: 0;
-  max-height: 360px;
-  overflow: auto;
-  white-space: pre-wrap;
-  word-break: break-word;
-  font-family: inherit;
-  font-size: 13px;
-  line-height: 1.6;
-  color: #303133;
 }
 </style>

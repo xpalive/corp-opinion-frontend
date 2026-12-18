@@ -31,6 +31,13 @@ class RouterRecordService {
         icon: 'List',
       },
       {
+        path: '/scheduled-task',
+        name: 'scheduledTask',
+        nameZh: '定时任务管理',
+        filePath: 'scheduled-task/scheduled-task-page',
+        icon: 'AlarmClock',
+      },
+      {
         path: '/custom-search',
         name: 'customSearch',
         nameZh: '自定义搜索',
