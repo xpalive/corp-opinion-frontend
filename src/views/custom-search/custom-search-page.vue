@@ -110,7 +110,7 @@ import { promptList as fetchPromptList, type Prompt } from '@/api/prompt.api'
 import { tagCategories, tagSubNames } from '@/api/tag.api'
 import { useDataOwnerStore } from '@/stores/data-owner.store'
 import StatusSelect from '@/views/common/components/StatusSelect.vue'
-import { providerPanels } from '@/views/company-opinion/components/provider-panels'
+import { providerPanels } from '@/utils/provider-panels'
 
 const dataOwnerStore = useDataOwnerStore()
 
