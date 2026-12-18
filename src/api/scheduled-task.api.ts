@@ -12,7 +12,7 @@ export interface ScheduledTask {
   task_type_name: string
   cron_expression: string
   cron_description: string
-  config: Record<string, any>
+  config: Record<string, unknown>
   enabled: boolean
   runtime_status: 'stopped' | 'waiting' | 'running'
   next_run_time: string | null
