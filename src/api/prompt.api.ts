@@ -7,6 +7,7 @@ export interface Prompt {
   content: string
   prompt_type: string
   data_owner: string | null
+  sort: number
 }
 
 export interface PromptParam {
@@ -14,6 +15,11 @@ export interface PromptParam {
   content: string
   prompt_type: string
   data_owner: string | null
+}
+
+export interface PromptMoveParam {
+  id: number
+  direction: 'up' | 'down'
 }
 
 export function promptList(data_owner: string) {
@@ -36,4 +42,8 @@ export function updatePrompt(id: number, body: PromptParam) {
 
 export function removePrompt(id: number) {
   return del<void>(`/prompt/${id}`)
+}
+
+export function movePrompt(body: PromptMoveParam) {
+  return post<void>('/prompt/move', body)
 }

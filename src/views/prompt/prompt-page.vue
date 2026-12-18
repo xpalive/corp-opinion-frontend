@@ -24,8 +24,10 @@
           </el-popover>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="140">
+      <el-table-column label="操作" width="220">
         <template #default="{ row }">
+          <el-button link type="primary" size="small" @click="_move(row, 'up')">上移</el-button>
+          <el-button link type="primary" size="small" @click="_move(row, 'down')">下移</el-button>
           <el-button link type="primary" size="small" @click="_openEdit(row)">修改</el-button>
           <el-button link type="danger" size="small" @click="_remove(row)">删除</el-button>
         </template>
@@ -77,6 +79,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   addPrompt,
+  movePrompt,
   promptPaginated,
   removePrompt,
   updatePrompt,
@@ -180,6 +183,11 @@ const handleSubmit = async () => {
     pageQuery.value.page = 1
   }
   dialogVisible.value = false
+  await _load()
+}
+
+const _move = async (row: Prompt, direction: 'up' | 'down') => {
+  await movePrompt({ id: row.id, direction })
   await _load()
 }
 
