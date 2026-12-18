@@ -1,6 +1,24 @@
 <template>
   <div>
-    <el-button type="primary" class="add-btn" @click="_openAddTag">新增一级标签</el-button>
+    <el-form inline class="search-form" @submit.prevent>
+      <el-form-item label="数据分类">
+        <el-select
+          v-model="queryCategory"
+          placeholder="请选择数据分类"
+          clearable
+          filterable
+          style="width: 220px"
+          @keyup.enter="_search"
+        >
+          <el-option v-for="item in categories" :key="item" :label="item" :value="item" />
+        </el-select>
+      </el-form-item>
+      <el-form-item>
+        <el-button type="primary" @click="_search">查询</el-button>
+        <el-button @click="_reset">重置</el-button>
+        <el-button @click="_openAddTag">新增一级标签</el-button>
+      </el-form-item>
+    </el-form>
     <el-table :data="tagList" :row-key="rowKey" default-expand-all style="width: 100%">
       <el-table-column prop="name" label="标签名称" />
       <el-table-column label="数据分类">
@@ -64,6 +82,7 @@ import {
 
 const tagList = ref<Tag[]>([])
 const categories = ref<string[]>([])
+const queryCategory = ref('')
 
 const isSub = (row: Tag | SubTag): row is SubTag => 'tag_id' in row
 
@@ -71,7 +90,16 @@ const isSub = (row: Tag | SubTag): row is SubTag => 'tag_id' in row
 const rowKey = (row: Tag | SubTag) => `${isSub(row) ? 'sub' : 'tag'}-${row.id}`
 
 const _load = async () => {
-  tagList.value = await tagTree()
+  tagList.value = await tagTree(queryCategory.value.trim() || undefined)
+}
+
+const _search = () => {
+  _load()
+}
+
+const _reset = () => {
+  queryCategory.value = ''
+  _load()
 }
 
 const _loadCategories = async () => {
@@ -179,7 +207,7 @@ const _remove = async (row: Tag | SubTag) => {
 </script>
 
 <style scoped>
-.add-btn {
+.search-form {
   margin-bottom: 12px;
 }
 </style>

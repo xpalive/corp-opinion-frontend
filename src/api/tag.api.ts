@@ -31,8 +31,8 @@ export interface TagMoveParam {
   direction: 'up' | 'down'
 }
 
-export function tagTree() {
-  return get<Tag[]>('/tag/tree')
+export function tagTree(data_category?: string) {
+  return get<Tag[]>('/tag/tree', { data_category })
 }
 
 export function tagCategories() {
