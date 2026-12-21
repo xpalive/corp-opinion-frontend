@@ -126,7 +126,7 @@ const promptId = ref(0)
 const promptCollapse = ref(['prompt'])
 const keyword = ref('')
 const forceSearch = ref(false)
-const keywordOptions = ref<{ label: string; value: string }[]>([])
+const keywordOptions = ref<{ label: string; value: string; names: string }[]>([])
 
 const loading = ref(false)
 const resultId = ref(0)
@@ -143,7 +143,8 @@ const processedPrompt = computed(() => {
   const name = selectedCompany.value?.company_name ?? companyName.value.trim()
   if (!content || !name) return content
   const values = [name]
-  if (keyword.value) values.push(keyword.value)
+  const keywordNames = keywordOptions.value.find((item) => item.value === keyword.value)?.names
+  if (keywordNames) values.push(keywordNames)
   let index = 0
   return content.replace(/\$[^$]*\$/g, (match) => values[index++] ?? match)
 })
@@ -165,10 +166,10 @@ const _loadKeywordOptions = async () => {
   const list = await Promise.all(
     categories.map(async (category) => {
       const names = await tagSubNames(category)
-      return { label: category, value: names }
+      return { label: category, value: category, names }
     }),
   )
-  keywordOptions.value = list.filter((item) => item.value)
+  keywordOptions.value = list.filter((item) => item.names)
 }
 
 onMounted(async () => {
