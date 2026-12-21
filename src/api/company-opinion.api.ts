@@ -55,6 +55,7 @@ export interface OpinionSearchParam {
   prompt_id?: number
   keyword?: string
   next_update_days?: number
+  force?: boolean
 }
 
 export function opinionSearch(body: OpinionSearchParam) {

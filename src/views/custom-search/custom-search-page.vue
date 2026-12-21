@@ -75,6 +75,7 @@
         </el-row>
 
         <div class="search-actions">
+          <el-checkbox v-model="forceSearch">强制搜索（忽略下次更新时间）</el-checkbox>
           <el-button type="primary" :loading="loading" @click="_search">搜索</el-button>
         </div>
       </div>
@@ -90,7 +91,7 @@
       <component
         :is="resultPanel"
         v-if="resultPanel && resultId"
-        :key="`${providerName}-${resultId}`"
+        :key="`${providerName}-${resultId}-${resultVersion}`"
         :result-id="resultId"
         :ai-provider="providerName"
       />
@@ -124,10 +125,12 @@ const prompts = ref<Prompt[]>([])
 const promptId = ref(0)
 const promptCollapse = ref(['prompt'])
 const keyword = ref('')
+const forceSearch = ref(false)
 const keywordOptions = ref<{ label: string; value: string }[]>([])
 
 const loading = ref(false)
 const resultId = ref(0)
+const resultVersion = ref(0)
 
 const providerName = computed(
   () => providerList.value.find((item) => item.id === providerId.value)?.ai_name ?? '',
@@ -259,7 +262,9 @@ const _search = async () => {
       provider_id: providerId.value,
       prompt_id: promptId.value || undefined,
       keyword: keyword.value || undefined,
+      force: forceSearch.value,
     })
+    resultVersion.value++
   } catch (e) {
     ElMessage.error((e as Error).message)
   } finally {
@@ -294,7 +299,8 @@ const _search = async () => {
 }
 .search-actions {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
   margin-bottom: 12px;
 }
 .processed-prompt {
