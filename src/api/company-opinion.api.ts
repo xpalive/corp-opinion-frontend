@@ -36,6 +36,9 @@ export interface OpinionResultDetail extends OpinionCard {
   content: string
   finish_reason: string
   usage: string
+  keyword: string | null
+  prompt_id: number | null
+  prompt: string | null
   references: OpinionReference[]
 }
 

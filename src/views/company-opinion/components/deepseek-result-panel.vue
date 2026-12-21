@@ -7,6 +7,8 @@
       <span class="meta">下次更新时间：{{ detail.next_update_time }}</span>
     </div>
 
+    <PromptReplay :prompt="detail.prompt" />
+
     <div class="markdown-body" v-html="contentHtml"></div>
 
     <div class="reference-section">
@@ -34,6 +36,7 @@ import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import { ElMessage } from 'element-plus'
 import { opinionResultDetail, type OpinionResultDetail } from '@/api/company-opinion.api'
+import PromptReplay from './prompt-replay.vue'
 
 const props = defineProps<{
   resultId: number
