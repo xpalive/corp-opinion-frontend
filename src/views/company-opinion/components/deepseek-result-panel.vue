@@ -40,7 +40,6 @@ import PromptReplay from './prompt-replay.vue'
 
 const props = defineProps<{
   resultId: number
-  aiProvider: string
 }>()
 
 const detail = ref<OpinionResultDetail>()
@@ -56,7 +55,6 @@ onMounted(async () => {
   try {
     detail.value = await opinionResultDetail({
       result_id: props.resultId,
-      ai_provider: props.aiProvider,
     })
   } catch (e) {
     ElMessage.error((e as Error).message)

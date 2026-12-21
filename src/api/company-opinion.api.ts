@@ -1,4 +1,4 @@
-import { post } from '@/utils/request'
+import { del, post } from '@/utils/request'
 import type { PageData, PageQuery } from '@/types/common.type'
 
 export interface OpinionQueryParam {
@@ -48,8 +48,12 @@ export function opinionPaginated(body: OpinionQueryParam, pageQuery: PageQuery) 
   })
 }
 
-export function opinionResultDetail(body: { result_id: number; ai_provider: string }) {
+export function opinionResultDetail(body: { result_id: number }) {
   return post<OpinionResultDetail>('/company_opinion/detail', body)
+}
+
+export function opinionDeleteResult(id: number) {
+  return del<void>(`/company_opinion/result/${id}`)
 }
 
 export interface OpinionSearchParam {

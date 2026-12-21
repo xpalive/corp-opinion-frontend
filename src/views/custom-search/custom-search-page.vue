@@ -93,7 +93,6 @@
         v-if="resultPanel && resultId"
         :key="`${providerName}-${resultId}-${resultVersion}`"
         :result-id="resultId"
-        :ai-provider="providerName"
       />
       <div v-else-if="resultId" class="panel-placeholder">该供应商暂不支持结果展示</div>
       <div v-else class="panel-placeholder">请选择企业并搜索</div>

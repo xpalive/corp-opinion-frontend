@@ -36,7 +36,18 @@
           :class="{ active: item.id === selectedId }"
           @click="_select(item)"
         >
-          <div class="company-name" :title="item.company_name">{{ item.company_name }}</div>
+          <div class="company-header">
+            <div class="company-name" :title="item.company_name">{{ item.company_name }}</div>
+            <el-button
+              class="delete-btn"
+              link
+              type="danger"
+              size="small"
+              @click.stop="_delete(item)"
+            >
+              删除
+            </el-button>
+          </div>
           <div class="card-row">
             <span class="label">统一信用代码</span>
             <span class="value" :title="item.company_credit_code">
@@ -71,7 +82,6 @@
         v-if="resultPanel && selectedId"
         :key="`${aiProvider}-${selectedId}`"
         :result-id="selectedId"
-        :ai-provider="aiProvider"
       />
       <div v-else class="panel-placeholder">请选择企业查看结果</div>
     </div>
@@ -81,8 +91,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import {
+  opinionDeleteResult,
   opinionPaginated,
   type OpinionCard,
 } from '@/api/company-opinion.api'
@@ -152,6 +163,33 @@ const _nextPage = () => {
 const _select = (item: OpinionCard) => {
   selectedId.value = item.id
 }
+
+const _delete = async (item: OpinionCard) => {
+  try {
+    await ElMessageBox.confirm(
+      `确认删除「${item.company_name}」的搜索结果及全部详情吗？`,
+      '删除确认',
+      {
+        type: 'warning',
+        confirmButtonText: '删除',
+        cancelButtonText: '取消',
+      },
+    )
+  } catch {
+    return
+  }
+  try {
+    await opinionDeleteResult(item.id)
+    ElMessage.success('删除成功')
+    if (selectedId.value === item.id) selectedId.value = 0
+    if ((pageData.value?.items.length ?? 0) <= 1 && pageQuery.value.page > 1) {
+      pageQuery.value.page -= 1
+    }
+    await _load()
+  } catch (e) {
+    ElMessage.error((e as Error).message)
+  }
+}
 </script>
 
 <style scoped>
@@ -195,14 +233,25 @@ const _select = (item: OpinionCard) => {
   box-shadow: 0 0 0 1px #409eff inset;
   background: #f4f9ff;
 }
-.company-name {
+.company-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
   margin-bottom: 6px;
+}
+.company-name {
+  min-width: 0;
   font-size: 14px;
   font-weight: 600;
   color: #303133;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.delete-btn {
+  flex: none;
+  padding: 0;
 }
 .card-row {
   display: flex;
