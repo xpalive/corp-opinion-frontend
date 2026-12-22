@@ -102,6 +102,22 @@ export function opinionDetailUpdateStatus(body: OpinionDetailStatusParam) {
   return post<void>('/company_opinion/detail/status', body)
 }
 
+export interface OpinionAnalyzeResult {
+  detail_id: number
+  processed: boolean
+  process_status: number
+  analysis_result: string | null
+}
+
+export function opinionDetailAiAnalyze(detailId: number, model?: string) {
+  // AI 分析包含网页读取和多轮工具调用，耗时较长，单独放宽超时时间到 5 分钟
+  return post<OpinionAnalyzeResult>(
+    `/company_opinion/detail/${detailId}/ai_analyze`,
+    { model },
+    { timeout: 5 * 60 * 1000 },
+  )
+}
+
 export interface OpinionDetailTag {
   id: number
   detail_id: number

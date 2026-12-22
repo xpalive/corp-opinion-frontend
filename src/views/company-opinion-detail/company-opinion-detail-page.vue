@@ -199,8 +199,13 @@
         prop="analysis_result"
         label="分析结果"
         min-width="200"
-        show-overflow-tooltip
-      />
+      >
+        <template #default="{ row }">
+          <LongTextPopover v-if="row.analysis_result" :content="row.analysis_result">
+            <span class="analysis-text">{{ row.analysis_result }}</span>
+          </LongTextPopover>
+        </template>
+      </el-table-column>
       <el-table-column
         v-if="visibleColumns.includes('process_status')"
         label="处理状态"
@@ -212,7 +217,7 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column fixed="right" label="操作" width="230">
+      <el-table-column fixed="right" label="操作" width="300">
         <template #default="{ row }">
           <div class="row-actions">
             <OpinionDetailTagPopover
@@ -221,6 +226,9 @@
               @changed="_onTagCountChange(row, $event)"
               @status-changed="_onTagStatusChange(row, $event)"
             />
+            <span class="action-link" @click="_aiAnalyze(row)">
+              {{ aiAnalyzingIds.includes(row.id) ? '分析中...' : 'AI分析' }}
+            </span>
             <span class="action-link" @click="_confirm(row)">确认</span>
             <el-dropdown trigger="click" @command="_onSingleStatusCommand(row, $event)">
               <span class="action-link action-arrow">
@@ -261,6 +269,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { ArrowDown } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import {
+  opinionDetailAiAnalyze,
   opinionDetailExport,
   opinionDetailPaginated,
   opinionDetailUpdateStatus,
@@ -272,6 +281,7 @@ import { useDataOwnerStore } from '@/stores/data-owner.store'
 import type { PageData, PageQuery } from '@/types/common.type'
 import { LAYOUT, PAGE_SIZES } from '@/utils/common.const'
 import { getDictLabel } from '@/utils/utils'
+import LongTextPopover from '@/views/common/components/LongTextPopover.vue'
 import OpinionDetailTagPopover from './components/opinion-detail-tag-popover.vue'
 
 const processStatusMap: Record<number, { label: string; type: 'info' | 'warning' | 'success' }> = {
@@ -348,7 +358,30 @@ const pageData = ref<PageData<OpinionDetailItem>>()
 const pageQuery = ref<PageQuery>({ page: 1, size: 10 })
 const loading = ref(false)
 const exporting = ref(false)
+const aiAnalyzingIds = ref<number[]>([])
 const selectedRows = ref<OpinionDetailItem[]>([])
+
+const _aiAnalyze = async (row: OpinionDetailItem) => {
+  if (aiAnalyzingIds.value.includes(row.id)) return
+  if (aiAnalyzingIds.value.length >= 5) {
+    ElMessage.warning('最多同时进行 5 个 AI 分析，请稍候')
+    return
+  }
+  aiAnalyzingIds.value = [...aiAnalyzingIds.value, row.id]
+  try {
+    const result = await opinionDetailAiAnalyze(row.id)
+    if (result.processed) {
+      ElMessage.success('AI分析完成')
+      await _load()
+    } else {
+      ElMessage.info('当前详情已处理，已跳过 AI 分析')
+    }
+  } catch (e) {
+    ElMessage.error((e as Error).message)
+  } finally {
+    aiAnalyzingIds.value = aiAnalyzingIds.value.filter((id) => id !== row.id)
+  }
+}
 
 const _onSelectionChange = (rows: OpinionDetailItem[]) => {
   selectedRows.value = rows
@@ -520,6 +553,15 @@ const _onTagStatusChange = (row: OpinionDetailItem, status: number) => {
 .title-link {
   color: #409eff;
   text-decoration: none;
+}
+.analysis-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.analysis-text:hover {
+  color: #409eff;
 }
 .title-link:hover {
   text-decoration: underline;
