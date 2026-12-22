@@ -1,4 +1,4 @@
-import { del, post } from '@/utils/request'
+import { del, get, post } from '@/utils/request'
 import type { PageData, PageQuery } from '@/types/common.type'
 
 export interface OpinionQueryParam {
@@ -87,6 +87,34 @@ export function opinionDetailPaginated(body: OpinionDetailQueryParam, pageQuery:
   return post<PageData<OpinionDetailItem>>('/company_opinion/detail/paginated', body, {
     params: pageQuery,
   })
+}
+
+export interface OpinionDetailTag {
+  id: number
+  detail_id: number
+  data_category: string
+  tag_id: number
+  tag_name: string
+  sub_tag_id: number
+  sub_tag_name: string
+}
+
+export interface OpinionDetailTagParam {
+  data_category: string
+  tag_id: number
+  sub_tag_id: number
+}
+
+export function opinionDetailTagList(detailId: number) {
+  return get<OpinionDetailTag[]>(`/company_opinion/detail/${detailId}/tags`)
+}
+
+export function opinionDetailTagAdd(detailId: number, body: OpinionDetailTagParam) {
+  return post<OpinionDetailTag>(`/company_opinion/detail/${detailId}/tag`, body)
+}
+
+export function opinionDetailTagRemove(id: number) {
+  return del<void>(`/company_opinion/detail/tag/${id}`)
 }
 
 export interface OpinionSearchParam {

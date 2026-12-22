@@ -151,8 +151,20 @@
         v-if="visibleColumns.includes('tag_count')"
         prop="tag_count"
         label="标签数"
-        width="80"
-      />
+        width="90"
+        class-name="tag-count-column"
+      >
+        <template #default="{ row }">
+          <OpinionDetailTagPopover
+            mode="count"
+            :detail-id="row.id"
+            :data-category="row.data_category"
+            :count="row.tag_count"
+            @changed="_onTagCountChange(row, $event)"
+            @status-changed="_onTagStatusChange(row, $event)"
+          />
+        </template>
+      </el-table-column>
       <el-table-column
         v-if="visibleColumns.includes('analysis_result')"
         prop="analysis_result"
@@ -169,6 +181,16 @@
           <el-tag :type="processStatusMap[row.process_status]?.type ?? 'info'" size="small">
             {{ processStatusMap[row.process_status]?.label ?? row.process_status }}
           </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column fixed="right" label="操作" width="100">
+        <template #default="{ row }">
+          <OpinionDetailTagPopover
+            :detail-id="row.id"
+            :data-category="row.data_category"
+            @changed="_onTagCountChange(row, $event)"
+            @status-changed="_onTagStatusChange(row, $event)"
+          />
         </template>
       </el-table-column>
     </el-table>
@@ -199,11 +221,12 @@ import { useDataOwnerStore } from '@/stores/data-owner.store'
 import type { PageData, PageQuery } from '@/types/common.type'
 import { LAYOUT, PAGE_SIZES } from '@/utils/common.const'
 import { getDictLabel } from '@/utils/utils'
+import OpinionDetailTagPopover from './components/opinion-detail-tag-popover.vue'
 
 const processStatusMap: Record<number, { label: string; type: 'info' | 'warning' | 'success' }> = {
   0: { label: '未处理', type: 'info' },
-  1: { label: 'AI处理过', type: 'warning' },
-  2: { label: '人员二次确认过', type: 'success' },
+  1: { label: 'AI处理', type: 'warning' },
+  2: { label: '人员处理', type: 'success' },
 }
 
 const COLUMN_OPTIONS = [
@@ -324,6 +347,14 @@ const _reset = () => {
   pageQuery.value.page = 1
   _load()
 }
+
+const _onTagCountChange = (row: OpinionDetailItem, count: number) => {
+  row.tag_count = count
+}
+
+const _onTagStatusChange = (row: OpinionDetailItem, status: number) => {
+  row.process_status = status
+}
 </script>
 
 <style scoped>
@@ -352,6 +383,9 @@ const _reset = () => {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+:deep(.tag-count-column .cell) {
+  padding: 0;
 }
 .title-link {
   color: #409eff;
