@@ -52,6 +52,26 @@
       </el-form>
 
       <div class="toolbar-actions">
+        <el-dropdown
+          split-button
+          type="success"
+          :disabled="!selectedRows.length"
+          @click="_batchConfirm"
+          @command="_onBatchStatusCommand"
+        >
+          批量确认
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item
+                v-for="item in otherStatusOptions"
+                :key="item.value"
+                :command="item.value"
+              >
+                {{ item.label }}
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
         <el-button type="primary" :loading="exporting" @click="_export">导出</el-button>
         <el-popover placement="bottom-end" :width="200" trigger="click">
           <template #reference>
@@ -66,7 +86,13 @@
       </div>
     </div>
 
-    <el-table v-loading="loading" :data="pageData?.items ?? []" style="width: 100%">
+    <el-table
+      v-loading="loading"
+      :data="pageData?.items ?? []"
+      style="width: 100%"
+      @selection-change="_onSelectionChange"
+    >
+      <el-table-column type="selection" width="55" />
       <el-table-column v-if="visibleColumns.includes('id')" prop="id" label="详情ID" width="80" />
       <el-table-column
         v-if="visibleColumns.includes('result_id')"
@@ -186,14 +212,33 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column fixed="right" label="操作" width="100">
+      <el-table-column fixed="right" label="操作" width="230">
         <template #default="{ row }">
-          <OpinionDetailTagPopover
-            :detail-id="row.id"
-            :data-category="row.data_category"
-            @changed="_onTagCountChange(row, $event)"
-            @status-changed="_onTagStatusChange(row, $event)"
-          />
+          <div class="row-actions">
+            <OpinionDetailTagPopover
+              :detail-id="row.id"
+              :data-category="row.data_category"
+              @changed="_onTagCountChange(row, $event)"
+              @status-changed="_onTagStatusChange(row, $event)"
+            />
+            <span class="action-link" @click="_confirm(row)">确认</span>
+            <el-dropdown trigger="click" @command="_onSingleStatusCommand(row, $event)">
+              <span class="action-link action-arrow">
+                <el-icon><ArrowDown /></el-icon>
+              </span>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item
+                    v-for="item in otherStatusOptions"
+                    :key="item.value"
+                    :command="item.value"
+                  >
+                    {{ item.label }}
+                  </el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -213,10 +258,12 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { ArrowDown } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import {
   opinionDetailExport,
   opinionDetailPaginated,
+  opinionDetailUpdateStatus,
   type OpinionDetailItem,
   type OpinionDetailQueryParam,
 } from '@/api/company-opinion.api'
@@ -232,6 +279,11 @@ const processStatusMap: Record<number, { label: string; type: 'info' | 'warning'
   1: { label: 'AI处理', type: 'warning' },
   2: { label: '人员处理', type: 'success' },
 }
+const statusOptions = Object.entries(processStatusMap).map(([value, item]) => ({
+  value: Number(value),
+  label: item.label,
+}))
+const otherStatusOptions = statusOptions.filter((item) => item.value !== 2)
 
 const COLUMN_OPTIONS = [
   { key: 'id', label: '详情ID' },
@@ -296,6 +348,45 @@ const pageData = ref<PageData<OpinionDetailItem>>()
 const pageQuery = ref<PageQuery>({ page: 1, size: 10 })
 const loading = ref(false)
 const exporting = ref(false)
+const selectedRows = ref<OpinionDetailItem[]>([])
+
+const _onSelectionChange = (rows: OpinionDetailItem[]) => {
+  selectedRows.value = rows
+}
+
+const _updateStatus = async (ids: number[], status: number) => {
+  if (!ids.length) return
+  try {
+    await opinionDetailUpdateStatus({ ids, process_status: status })
+    ElMessage.success('状态修改成功')
+    selectedRows.value = []
+    await _load()
+  } catch (e) {
+    ElMessage.error((e as Error).message)
+  }
+}
+
+const _confirm = (row: OpinionDetailItem) => {
+  _updateStatus([row.id], 2)
+}
+
+const _batchConfirm = () => {
+  _updateStatus(
+    selectedRows.value.map((row) => row.id),
+    2,
+  )
+}
+
+const _onSingleStatusCommand = (row: OpinionDetailItem, command: number | string) => {
+  _updateStatus([row.id], Number(command))
+}
+
+const _onBatchStatusCommand = (command: number | string) => {
+  _updateStatus(
+    selectedRows.value.map((row) => row.id),
+    Number(command),
+  )
+}
 
 const _buildQuery = (): OpinionDetailQueryParam => ({
   data_owner: dataOwner.value,
@@ -400,6 +491,23 @@ const _onTagStatusChange = (row: OpinionDetailItem, status: number) => {
   align-items: center;
   gap: 8px;
   flex: none;
+}
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.action-link {
+  color: #409eff;
+  font-size: 12px;
+  cursor: pointer;
+}
+.action-link:hover {
+  color: #66b1ff;
+}
+.action-arrow {
+  display: inline-flex;
+  align-items: center;
 }
 .column-options {
   display: flex;

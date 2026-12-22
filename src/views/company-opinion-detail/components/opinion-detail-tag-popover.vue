@@ -7,7 +7,7 @@
   >
     <template #reference>
       <span v-if="mode === 'count'" class="tag-count-trigger">{{ count ?? 0 }}</span>
-      <el-button v-else link type="primary" size="small">打标签</el-button>
+      <span v-else class="action-link">打标签</span>
     </template>
 
     <div class="tag-panel">
@@ -160,6 +160,14 @@ const _remove = async (tag: OpinionDetailTag) => {
   line-height: 23px;
   color: #409eff;
   cursor: pointer;
+}
+.action-link {
+  color: #409eff;
+  font-size: 12px;
+  cursor: pointer;
+}
+.action-link:hover {
+  color: #66b1ff;
 }
 .tag-panel {
   display: flex;

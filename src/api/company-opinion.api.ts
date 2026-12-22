@@ -93,6 +93,15 @@ export function opinionDetailExport(body: OpinionDetailQueryParam) {
   return downloadBlob('/company_opinion/detail/export', body)
 }
 
+export interface OpinionDetailStatusParam {
+  ids: number[]
+  process_status: number
+}
+
+export function opinionDetailUpdateStatus(body: OpinionDetailStatusParam) {
+  return post<void>('/company_opinion/detail/status', body)
+}
+
 export interface OpinionDetailTag {
   id: number
   detail_id: number
