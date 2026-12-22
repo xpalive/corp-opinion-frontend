@@ -22,7 +22,12 @@
           </el-col>
           <el-col :span="8">
             <el-form-item label="提示词">
-              <el-select v-model="promptId" placeholder="请选择提示词" clearable style="width: 100%">
+              <el-select
+                v-model="promptId"
+                placeholder="请选择提示词"
+                clearable
+                style="width: 100%"
+              >
                 <el-option
                   v-for="item in prompts"
                   :key="item.id"
@@ -55,16 +60,16 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="关键词">
+            <el-form-item label="关键词分类">
               <el-select
-                v-model="keyword"
-                placeholder="请选择关键词"
+                v-model="dataCategory"
+                placeholder="请选择关键词分类"
                 clearable
                 filterable
                 style="width: 100%"
               >
                 <el-option
-                  v-for="item in keywordOptions"
+                  v-for="item in dataCategoryOptions"
                   :key="item.value"
                   :label="item.label"
                   :value="item.value"
@@ -123,9 +128,9 @@ const providerId = ref(0)
 const prompts = ref<Prompt[]>([])
 const promptId = ref(0)
 const promptCollapse = ref(['prompt'])
-const keyword = ref('')
+const dataCategory = ref('')
 const forceSearch = ref(false)
-const keywordOptions = ref<{ label: string; value: string; names: string }[]>([])
+const dataCategoryOptions = ref<{ label: string; value: string; names: string }[]>([])
 
 const loading = ref(false)
 const resultId = ref(0)
@@ -136,13 +141,15 @@ const providerName = computed(
 )
 const resultPanel = computed(() => providerPanels[providerName.value])
 const selectedPrompt = computed(() => prompts.value.find((item) => item.id === promptId.value))
-// 与后端 PromptService.replace_placeholders 一致：按 $...$ 顺序替换为企业名称、关键词
+// 与后端 PromptService.replace_placeholders 一致：按 $...$ 顺序替换为企业名称、关键词名称
 const processedPrompt = computed(() => {
   const content = selectedPrompt.value?.content ?? ''
   const name = selectedCompany.value?.company_name ?? companyName.value.trim()
   if (!content || !name) return content
   const values = [name]
-  const keywordNames = keywordOptions.value.find((item) => item.value === keyword.value)?.names
+  const keywordNames = dataCategoryOptions.value.find(
+    (item) => item.value === dataCategory.value,
+  )?.names
   if (keywordNames) values.push(keywordNames)
   let index = 0
   return content.replace(/\$[^$]*\$/g, (match) => values[index++] ?? match)
@@ -168,7 +175,7 @@ const _loadKeywordOptions = async () => {
       return { label: category, value: category, names }
     }),
   )
-  keywordOptions.value = list.filter((item) => item.names)
+  dataCategoryOptions.value = list.filter((item) => item.names)
 }
 
 onMounted(async () => {
@@ -261,7 +268,7 @@ const _search = async () => {
       company_id: selectedCompany.value.id,
       provider_id: providerId.value,
       prompt_id: promptId.value || undefined,
-      keyword: keyword.value || undefined,
+      data_category: dataCategory.value || undefined,
       force: forceSearch.value,
     })
     resultVersion.value++

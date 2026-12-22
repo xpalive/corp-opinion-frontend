@@ -24,6 +24,13 @@ class RouterRecordService {
         icon: 'Collection',
       },
       {
+        path: '/company-opinion-detail',
+        name: 'companyOpinionDetail',
+        nameZh: '企业舆情详情',
+        filePath: 'company-opinion-detail/company-opinion-detail-page',
+        icon: 'Document',
+      },
+      {
         path: '/company',
         name: 'company',
         nameZh: '企业名单',

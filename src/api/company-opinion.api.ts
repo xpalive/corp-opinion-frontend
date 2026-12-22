@@ -30,13 +30,15 @@ export interface OpinionReference {
   web_anchor: string | null
   website: string | null
   tag_count: number
+  analysis_result?: string | null
+  process_status?: number
 }
 
 export interface OpinionResultDetail extends OpinionCard {
   content: string
   finish_reason: string
   usage: string
-  keyword: string | null
+  data_category: string | null
   prompt_id: number | null
   prompt: string | null
   references: OpinionReference[]
@@ -56,11 +58,42 @@ export function opinionDeleteResult(id: number) {
   return del<void>(`/company_opinion/result/${id}`)
 }
 
+export interface OpinionDetailItem {
+  id: number
+  result_id: number
+  company_name: string
+  company_credit_code: string
+  data_owner: string
+  ai_provider: string
+  search_time: string
+  next_update_time: string
+  data_category: string | null
+  prompt_id: number | null
+  url: string
+  title: string | null
+  tag_count: number
+  analysis_result: string | null
+  process_status: number
+}
+
+export interface OpinionDetailQueryParam extends OpinionQueryParam {
+  company_name?: string
+  company_credit_code?: string
+  search_time_start?: string
+  search_time_end?: string
+}
+
+export function opinionDetailPaginated(body: OpinionDetailQueryParam, pageQuery: PageQuery) {
+  return post<PageData<OpinionDetailItem>>('/company_opinion/detail/paginated', body, {
+    params: pageQuery,
+  })
+}
+
 export interface OpinionSearchParam {
   company_id: number
   provider_id: number
   prompt_id?: number
-  keyword?: string
+  data_category?: string
   next_update_days?: number
   force?: boolean
 }

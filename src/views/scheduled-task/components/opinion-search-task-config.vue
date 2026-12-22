@@ -12,10 +12,10 @@
       />
     </el-select>
   </el-form-item>
-  <el-form-item label="关键词" required>
+  <el-form-item label="关键词分类" required>
     <el-select
       v-model="dataCategory"
-      placeholder="请选择数据分类"
+      placeholder="请选择关键词分类"
       clearable
       filterable
       style="width: 320px"
@@ -147,7 +147,7 @@ const validate = () => {
     return false
   }
   if (!props.modelValue.data_category) {
-    ElMessage.warning('请选择关键词')
+    ElMessage.warning('请选择关键词分类')
     return false
   }
   if (!props.modelValue.prompt_id) {

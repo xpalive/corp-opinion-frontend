@@ -1,0 +1,363 @@
+<template>
+  <div class="company-opinion-detail-page">
+    <el-tabs v-model="dataOwner" class="owner-tabs" @tab-change="_onTabChange">
+      <el-tab-pane
+        v-for="owner in ownerList"
+        :key="owner.code"
+        :label="owner.name"
+        :name="owner.code"
+      />
+    </el-tabs>
+
+    <el-tabs v-model="aiProvider" class="provider-tabs" @tab-change="_onTabChange">
+      <el-tab-pane
+        v-for="provider in providerList"
+        :key="provider.ai_key"
+        :label="provider.ai_name"
+        :name="provider.ai_name"
+      />
+    </el-tabs>
+
+    <div class="toolbar">
+      <el-form inline class="search-form" @submit.prevent>
+        <el-form-item label="企业名称">
+          <el-input
+            v-model="queryBody.company_name"
+            placeholder="请输入企业名称"
+            clearable
+            @keyup.enter="_search"
+          />
+        </el-form-item>
+        <el-form-item label="统一信用代码">
+          <el-input
+            v-model="queryBody.company_credit_code"
+            placeholder="请输入统一信用代码"
+            clearable
+            @keyup.enter="_search"
+          />
+        </el-form-item>
+        <el-form-item label="搜索时间">
+          <el-date-picker
+            v-model="searchTimeRange"
+            type="daterange"
+            value-format="YYYY-MM-DD"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+          />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="_search">查询</el-button>
+          <el-button @click="_reset">重置</el-button>
+        </el-form-item>
+      </el-form>
+
+      <el-popover placement="bottom-end" :width="200" trigger="click">
+        <template #reference>
+          <el-button class="column-btn">列设置</el-button>
+        </template>
+        <el-checkbox-group v-model="visibleColumns" class="column-options">
+          <el-checkbox v-for="col in columnOptions" :key="col.key" :value="col.key">
+            {{ col.label }}
+          </el-checkbox>
+        </el-checkbox-group>
+      </el-popover>
+    </div>
+
+    <el-table v-loading="loading" :data="pageData?.items ?? []" style="width: 100%">
+      <el-table-column v-if="visibleColumns.includes('id')" prop="id" label="详情ID" width="80" />
+      <el-table-column
+        v-if="visibleColumns.includes('result_id')"
+        prop="result_id"
+        label="结果ID"
+        width="80"
+      />
+      <el-table-column
+        v-if="visibleColumns.includes('company_name')"
+        prop="company_name"
+        label="企业名称"
+        min-width="160"
+        show-overflow-tooltip
+      />
+      <el-table-column
+        v-if="visibleColumns.includes('company_credit_code')"
+        prop="company_credit_code"
+        label="统一信用代码"
+        min-width="180"
+        show-overflow-tooltip
+      />
+      <el-table-column v-if="visibleColumns.includes('data_owner')" label="数据归属" width="120">
+        <template #default="{ row }">
+          {{ getDictLabel(row.data_owner, ownerMap) }}
+        </template>
+      </el-table-column>
+      <el-table-column
+        v-if="visibleColumns.includes('ai_provider')"
+        prop="ai_provider"
+        label="AI搜索供应商"
+        width="120"
+      />
+      <el-table-column
+        v-if="visibleColumns.includes('search_time')"
+        prop="search_time"
+        label="搜索时间"
+        width="110"
+      />
+      <el-table-column
+        v-if="visibleColumns.includes('next_update_time')"
+        prop="next_update_time"
+        label="下次更新时间"
+        width="120"
+      />
+      <el-table-column
+        v-if="visibleColumns.includes('data_category')"
+        prop="data_category"
+        label="关键词分类"
+        min-width="150"
+        show-overflow-tooltip
+      />
+      <el-table-column
+        v-if="visibleColumns.includes('prompt_id')"
+        prop="prompt_id"
+        label="提示词ID"
+        width="90"
+      />
+      <el-table-column
+        v-if="visibleColumns.includes('title')"
+        label="标题"
+        min-width="200"
+        show-overflow-tooltip
+      >
+        <template #default="{ row }">
+          <a
+            v-if="row.url"
+            :href="row.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="title-link"
+          >
+            {{ row.title || row.url }}
+          </a>
+          <span v-else>{{ row.title }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column
+        v-if="visibleColumns.includes('url')"
+        prop="url"
+        label="链接"
+        min-width="220"
+        show-overflow-tooltip
+      />
+      <el-table-column
+        v-if="visibleColumns.includes('tag_count')"
+        prop="tag_count"
+        label="标签数"
+        width="80"
+      />
+      <el-table-column
+        v-if="visibleColumns.includes('analysis_result')"
+        prop="analysis_result"
+        label="分析结果"
+        min-width="200"
+        show-overflow-tooltip
+      />
+      <el-table-column
+        v-if="visibleColumns.includes('process_status')"
+        label="处理状态"
+        width="130"
+      >
+        <template #default="{ row }">
+          <el-tag :type="processStatusMap[row.process_status]?.type ?? 'info'" size="small">
+            {{ processStatusMap[row.process_status]?.label ?? row.process_status }}
+          </el-tag>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <el-pagination
+      v-model:current-page="pageQuery.page"
+      v-model:page-size="pageQuery.size"
+      :page-sizes="PAGE_SIZES"
+      :background="true"
+      :layout="LAYOUT"
+      :total="Number(pageData?.total ?? 0)"
+      @size-change="_onSizeChange"
+      @current-change="_onCurrentChange"
+    />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue'
+import { ElMessage } from 'element-plus'
+import {
+  opinionDetailPaginated,
+  type OpinionDetailItem,
+  type OpinionDetailQueryParam,
+} from '@/api/company-opinion.api'
+import { aiProviderList, type AiProvider } from '@/api/ai-provider.api'
+import { useDataOwnerStore } from '@/stores/data-owner.store'
+import type { PageData, PageQuery } from '@/types/common.type'
+import { LAYOUT, PAGE_SIZES } from '@/utils/common.const'
+import { getDictLabel } from '@/utils/utils'
+
+const processStatusMap: Record<number, { label: string; type: 'info' | 'warning' | 'success' }> = {
+  0: { label: '未处理', type: 'info' },
+  1: { label: 'AI处理过', type: 'warning' },
+  2: { label: '人员二次确认过', type: 'success' },
+}
+
+const COLUMN_OPTIONS = [
+  { key: 'id', label: '详情ID' },
+  { key: 'result_id', label: '结果ID' },
+  { key: 'company_name', label: '企业名称' },
+  { key: 'company_credit_code', label: '统一信用代码' },
+  { key: 'data_owner', label: '数据归属' },
+  { key: 'ai_provider', label: 'AI搜索供应商' },
+  { key: 'search_time', label: '搜索时间' },
+  { key: 'next_update_time', label: '下次更新时间' },
+  { key: 'data_category', label: '关键词分类' },
+  { key: 'prompt_id', label: '提示词ID' },
+  { key: 'title', label: '标题' },
+  { key: 'url', label: '链接' },
+  { key: 'tag_count', label: '标签数' },
+  { key: 'analysis_result', label: '分析结果' },
+  { key: 'process_status', label: '处理状态' },
+]
+const COLUMN_STORAGE_KEY = 'company-opinion-detail-columns'
+const ALL_COLUMN_KEYS = COLUMN_OPTIONS.map((col) => col.key)
+
+const columnOptions = COLUMN_OPTIONS
+const savedColumns = (() => {
+  try {
+    const value = JSON.parse(localStorage.getItem(COLUMN_STORAGE_KEY) ?? 'null')
+    return Array.isArray(value)
+      ? value
+          .map((key) => (key === 'keyword' ? 'data_category' : key))
+          .filter((key) => ALL_COLUMN_KEYS.includes(key as string))
+      : null
+  } catch {
+    return null
+  }
+})()
+const DEFAULT_COLUMN_KEYS = [
+  'company_name',
+  'company_credit_code',
+  'search_time',
+  'title',
+  'tag_count',
+  'analysis_result',
+  'process_status',
+]
+const visibleColumns = ref<string[]>(savedColumns ?? DEFAULT_COLUMN_KEYS)
+watch(visibleColumns, (value) => {
+  localStorage.setItem(COLUMN_STORAGE_KEY, JSON.stringify(value))
+})
+
+const dataOwnerStore = useDataOwnerStore()
+const ownerList = computed(() => dataOwnerStore.ownerList ?? [])
+const ownerMap = computed(() => dataOwnerStore.ownerMap)
+const providerList = ref<AiProvider[]>([])
+
+const dataOwner = ref('')
+const aiProvider = ref('')
+const queryBody = ref<Omit<OpinionDetailQueryParam, 'data_owner' | 'ai_provider'>>({
+  company_name: '',
+  company_credit_code: '',
+})
+const searchTimeRange = ref<[string, string] | null>(null)
+const pageData = ref<PageData<OpinionDetailItem>>()
+const pageQuery = ref<PageQuery>({ page: 1, size: 10 })
+const loading = ref(false)
+
+const _load = async () => {
+  if (!dataOwner.value || !aiProvider.value) return
+  loading.value = true
+  try {
+    pageData.value = await opinionDetailPaginated(
+      {
+        data_owner: dataOwner.value,
+        ai_provider: aiProvider.value,
+        company_name: queryBody.value.company_name?.trim() || undefined,
+        company_credit_code: queryBody.value.company_credit_code?.trim() || undefined,
+        search_time_start: searchTimeRange.value?.[0],
+        search_time_end: searchTimeRange.value?.[1],
+      },
+      pageQuery.value,
+    )
+  } catch (e) {
+    ElMessage.error((e as Error).message)
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(async () => {
+  await dataOwnerStore.loadOwnerList()
+  providerList.value = await aiProviderList(true)
+  dataOwner.value = ownerList.value[0]?.code ?? ''
+  aiProvider.value = providerList.value[0]?.ai_name ?? ''
+  await _load()
+})
+
+const _onTabChange = () => {
+  pageQuery.value.page = 1
+  _load()
+}
+
+const _onSizeChange = () => {
+  pageQuery.value.page = 1
+  _load()
+}
+
+const _onCurrentChange = () => {
+  _load()
+}
+
+const _search = () => {
+  pageQuery.value.page = 1
+  _load()
+}
+
+const _reset = () => {
+  queryBody.value = { company_name: '', company_credit_code: '' }
+  searchTimeRange.value = null
+  pageQuery.value.page = 1
+  _load()
+}
+</script>
+
+<style scoped>
+.company-opinion-detail-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.provider-tabs {
+  margin-top: -20px;
+}
+.toolbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.search-form {
+  flex: 1;
+  min-width: 0;
+}
+.column-btn {
+  flex: none;
+}
+.column-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.title-link {
+  color: #409eff;
+  text-decoration: none;
+}
+.title-link:hover {
+  text-decoration: underline;
+}
+</style>
