@@ -51,16 +51,19 @@
         </el-form-item>
       </el-form>
 
-      <el-popover placement="bottom-end" :width="200" trigger="click">
-        <template #reference>
-          <el-button class="column-btn">列设置</el-button>
-        </template>
-        <el-checkbox-group v-model="visibleColumns" class="column-options">
-          <el-checkbox v-for="col in columnOptions" :key="col.key" :value="col.key">
-            {{ col.label }}
-          </el-checkbox>
-        </el-checkbox-group>
-      </el-popover>
+      <div class="toolbar-actions">
+        <el-button type="primary" :loading="exporting" @click="_export">导出</el-button>
+        <el-popover placement="bottom-end" :width="200" trigger="click">
+          <template #reference>
+            <el-button class="column-btn">列设置</el-button>
+          </template>
+          <el-checkbox-group v-model="visibleColumns" class="column-options">
+            <el-checkbox v-for="col in columnOptions" :key="col.key" :value="col.key">
+              {{ col.label }}
+            </el-checkbox>
+          </el-checkbox-group>
+        </el-popover>
+      </div>
     </div>
 
     <el-table v-loading="loading" :data="pageData?.items ?? []" style="width: 100%">
@@ -212,6 +215,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
+  opinionDetailExport,
   opinionDetailPaginated,
   type OpinionDetailItem,
   type OpinionDetailQueryParam,
@@ -291,26 +295,38 @@ const searchTimeRange = ref<[string, string] | null>(null)
 const pageData = ref<PageData<OpinionDetailItem>>()
 const pageQuery = ref<PageQuery>({ page: 1, size: 10 })
 const loading = ref(false)
+const exporting = ref(false)
+
+const _buildQuery = (): OpinionDetailQueryParam => ({
+  data_owner: dataOwner.value,
+  ai_provider: aiProvider.value,
+  company_name: queryBody.value.company_name?.trim() || undefined,
+  company_credit_code: queryBody.value.company_credit_code?.trim() || undefined,
+  search_time_start: searchTimeRange.value?.[0],
+  search_time_end: searchTimeRange.value?.[1],
+})
 
 const _load = async () => {
   if (!dataOwner.value || !aiProvider.value) return
   loading.value = true
   try {
-    pageData.value = await opinionDetailPaginated(
-      {
-        data_owner: dataOwner.value,
-        ai_provider: aiProvider.value,
-        company_name: queryBody.value.company_name?.trim() || undefined,
-        company_credit_code: queryBody.value.company_credit_code?.trim() || undefined,
-        search_time_start: searchTimeRange.value?.[0],
-        search_time_end: searchTimeRange.value?.[1],
-      },
-      pageQuery.value,
-    )
+    pageData.value = await opinionDetailPaginated(_buildQuery(), pageQuery.value)
   } catch (e) {
     ElMessage.error((e as Error).message)
   } finally {
     loading.value = false
+  }
+}
+
+const _export = async () => {
+  if (!dataOwner.value || !aiProvider.value) return
+  exporting.value = true
+  try {
+    await opinionDetailExport(_buildQuery())
+  } catch (e) {
+    ElMessage.error((e as Error).message)
+  } finally {
+    exporting.value = false
   }
 }
 
@@ -377,6 +393,12 @@ const _onTagStatusChange = (row: OpinionDetailItem, status: number) => {
   min-width: 0;
 }
 .column-btn {
+  flex: none;
+}
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   flex: none;
 }
 .column-options {

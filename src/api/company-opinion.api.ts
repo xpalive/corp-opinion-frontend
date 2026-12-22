@@ -1,4 +1,4 @@
-import { del, get, post } from '@/utils/request'
+import { del, downloadBlob, get, post } from '@/utils/request'
 import type { PageData, PageQuery } from '@/types/common.type'
 
 export interface OpinionQueryParam {
@@ -87,6 +87,10 @@ export function opinionDetailPaginated(body: OpinionDetailQueryParam, pageQuery:
   return post<PageData<OpinionDetailItem>>('/company_opinion/detail/paginated', body, {
     params: pageQuery,
   })
+}
+
+export function opinionDetailExport(body: OpinionDetailQueryParam) {
+  return downloadBlob('/company_opinion/detail/export', body)
 }
 
 export interface OpinionDetailTag {

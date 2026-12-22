@@ -103,8 +103,13 @@ export async function downloadBlob(
   const disposition = resp.headers['content-disposition']
   let fileName = 'file'
   if (disposition) {
-    const match = disposition.match(/filename="([^"]+)"/)
-    if (match) fileName = match[1]
+    const utf8Match = disposition.match(/filename\*=UTF-8''([^;]+)/i)
+    const match = disposition.match(/filename="?([^";]+)"?/)
+    if (utf8Match) {
+      fileName = decodeURIComponent(utf8Match[1])
+    } else if (match) {
+      fileName = match[1]
+    }
   }
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
