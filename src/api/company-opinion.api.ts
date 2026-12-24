@@ -81,6 +81,7 @@ export interface OpinionDetailQueryParam extends OpinionQueryParam {
   company_credit_code?: string
   search_time_start?: string
   search_time_end?: string
+  process_status?: number[]
 }
 
 export function opinionDetailPaginated(body: OpinionDetailQueryParam, pageQuery: PageQuery) {

@@ -45,6 +45,24 @@
             end-placeholder="结束日期"
           />
         </el-form-item>
+        <el-form-item label="处理状态">
+          <el-select
+            v-model="queryBody.process_status"
+            multiple
+            collapse-tags
+            collapse-tags-tooltip
+            clearable
+            placeholder="请选择处理状态"
+            style="width: 180px"
+          >
+            <el-option
+              v-for="item in statusOptions"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+            />
+          </el-select>
+        </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="_search">查询</el-button>
           <el-button @click="_reset">重置</el-button>
@@ -352,6 +370,7 @@ const aiProvider = ref('')
 const queryBody = ref<Omit<OpinionDetailQueryParam, 'data_owner' | 'ai_provider'>>({
   company_name: '',
   company_credit_code: '',
+  process_status: [],
 })
 const searchTimeRange = ref<[string, string] | null>(null)
 const pageData = ref<PageData<OpinionDetailItem>>()
@@ -428,6 +447,9 @@ const _buildQuery = (): OpinionDetailQueryParam => ({
   company_credit_code: queryBody.value.company_credit_code?.trim() || undefined,
   search_time_start: searchTimeRange.value?.[0],
   search_time_end: searchTimeRange.value?.[1],
+  process_status: queryBody.value.process_status?.length
+    ? queryBody.value.process_status
+    : undefined,
 })
 
 const _load = async () => {
@@ -482,7 +504,7 @@ const _search = () => {
 }
 
 const _reset = () => {
-  queryBody.value = { company_name: '', company_credit_code: '' }
+  queryBody.value = { company_name: '', company_credit_code: '', process_status: [] }
   searchTimeRange.value = null
   pageQuery.value.page = 1
   _load()

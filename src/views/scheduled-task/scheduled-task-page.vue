@@ -113,7 +113,7 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="_openPreview">提示词预览</el-button>
+        <el-button v-if="canPreview" @click="_openPreview">提示词预览</el-button>
         <el-button @click="dialogVisible = false">取消</el-button>
         <el-button type="primary" @click="_submit">确定</el-button>
       </template>
@@ -207,7 +207,7 @@ import {
   type TaskTypeOption,
 } from '@/api/scheduled-task.api'
 import type { CronExpression } from '@/api/cron-expression.api'
-import { taskConfigPanels } from '@/utils/task-config-panels'
+import { taskConfigPanels, taskConfigPreviewTypes } from '@/utils/task-config-panels'
 import CronExpressionSelect from '@/views/common/components/CronExpressionSelect.vue'
 
 const tasks = ref<ScheduledTask[]>([])
@@ -337,6 +337,7 @@ const form = reactive({
 })
 
 const configPanel = computed(() => taskConfigPanels[form.task_type])
+const canPreview = computed(() => taskConfigPreviewTypes.has(form.task_type))
 
 const _openAdd = () => {
   Object.assign(form, {
