@@ -28,10 +28,10 @@
       @selection-change="_onSelectionChange"
     >
       <el-table-column type="selection" width="55" />
-      <el-table-column fixed prop="company_name" label="企业名称" flex="5" />
-      <el-table-column prop="company_credit_code" label="统信代码" flex="3" />
-      <el-table-column prop="priority" label="优先级" flex="1" />
-      <el-table-column label="数据归属" flex="1">
+      <el-table-column fixed prop="company_name" label="企业名称" min-width="220" />
+      <el-table-column prop="company_credit_code" label="统一信用代码" min-width="160" />
+      <el-table-column prop="priority" label="优先级" min-width="90" />
+      <el-table-column label="数据归属" min-width="120">
         <template #default="{ row }">
           {{ getDictLabel(row.data_owner, ownerMap) }}
         </template>

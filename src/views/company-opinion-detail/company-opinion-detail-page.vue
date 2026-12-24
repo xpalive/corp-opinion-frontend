@@ -122,14 +122,14 @@
         v-if="visibleColumns.includes('company_name')"
         prop="company_name"
         label="企业名称"
-        min-width="160"
+        min-width="220"
         show-overflow-tooltip
       />
       <el-table-column
         v-if="visibleColumns.includes('company_credit_code')"
         prop="company_credit_code"
         label="统一信用代码"
-        min-width="180"
+        min-width="160"
         show-overflow-tooltip
       />
       <el-table-column v-if="visibleColumns.includes('data_owner')" label="数据归属" width="120">
