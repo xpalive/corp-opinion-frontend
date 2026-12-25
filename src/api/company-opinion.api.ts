@@ -75,6 +75,7 @@ export interface OpinionDetailItem {
   prompt_id: number | null
   url: string
   title: string | null
+  content: string | null
   tag_count: number
   analysis_result: string | null
   process_status: number

@@ -195,6 +195,18 @@
         show-overflow-tooltip
       />
       <el-table-column
+        v-if="visibleColumns.includes('content')"
+        prop="content"
+        label="内容"
+        min-width="200"
+      >
+        <template #default="{ row }">
+          <LongTextPopover v-if="row.content" :content="row.content">
+            <span class="analysis-text">{{ row.content }}</span>
+          </LongTextPopover>
+        </template>
+      </el-table-column>
+      <el-table-column
         v-if="visibleColumns.includes('tag_count')"
         prop="tag_count"
         label="标签数"
@@ -326,6 +338,7 @@ const COLUMN_OPTIONS = [
   { key: 'prompt_id', label: '提示词ID' },
   { key: 'title', label: '标题' },
   { key: 'url', label: '链接' },
+  { key: 'content', label: '内容' },
   { key: 'tag_count', label: '标签数' },
   { key: 'analysis_result', label: '分析结果' },
   { key: 'process_status', label: '处理状态' },
