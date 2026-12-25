@@ -44,7 +44,7 @@ const providerId = computed({
     return (props.modelValue.provider_id as number | undefined) ?? undefined
   },
   set(val: number | undefined) {
-    emit('update:modelValue', { ...props.modelValue, provider_id: val ?? 0 })
+    emit('update:modelValue', { ...props.modelValue, provider_id: val || undefined })
   },
 })
 

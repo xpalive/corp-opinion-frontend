@@ -1,6 +1,6 @@
 <template>
   <div class="company-opinion-page">
-    <el-tabs v-model="dataOwner" class="owner-tabs" @tab-change="_onTabChange">
+    <el-tabs v-model="dataOwner" class="owner-tabs" @tab-change="_onOwnerTabChange">
       <el-tab-pane
         v-for="owner in ownerList"
         :key="owner.code"
@@ -9,23 +9,76 @@
       />
     </el-tabs>
 
-    <el-tabs v-model="aiProvider" class="provider-tabs" @tab-change="_onTabChange">
+    <el-tabs
+      v-model="aiProvider"
+      class="provider-tabs"
+      @tab-change="_onProviderTabChange"
+    >
       <el-tab-pane
         v-for="provider in providerList"
         :key="provider.ai_key"
-        :label="provider.ai_name"
         :name="provider.ai_name"
-      />
+      >
+        <template #label>
+          <el-badge
+            class="provider-tab-badge"
+            :value="providerCounts[provider.ai_name] ?? 0"
+            :hidden="
+              provider.ai_name !== aiProvider ||
+              providerCounts[provider.ai_name] === undefined
+            "
+          >
+            {{ provider.ai_name }}
+          </el-badge>
+        </template>
+      </el-tab-pane>
     </el-tabs>
+
+    <el-form inline class="search-form" @submit.prevent>
+      <el-form-item label="企业名称">
+        <el-input
+          v-model="searchForm.company_name"
+          placeholder="请输入企业名称"
+          clearable
+          @keyup.enter="_search"
+        />
+      </el-form-item>
+      <el-form-item label="统一信用代码">
+        <el-input
+          v-model="searchForm.company_credit_code"
+          placeholder="请输入统一信用代码"
+          clearable
+          @keyup.enter="_search"
+        />
+      </el-form-item>
+      <el-form-item label="搜索时间">
+        <el-date-picker
+          v-model="searchTimeRange"
+          type="daterange"
+          value-format="YYYY-MM-DD"
+          start-placeholder="开始日期"
+          end-placeholder="结束日期"
+        />
+      </el-form-item>
+      <el-form-item>
+        <el-button type="primary" @click="_search">查询</el-button>
+        <el-button @click="_reset">重置</el-button>
+      </el-form-item>
+    </el-form>
 
     <div class="result-cards-wrap">
       <el-button
+        v-if="pageQuery.page > 1"
         class="page-btn"
-        circle
-        :disabled="pageQuery.page <= 1"
+        type="primary"
+        plain
         @click="_prevPage"
       >
-        <el-icon><ArrowLeft /></el-icon>
+        <span class="page-btn-text">
+          <span>第</span>
+          <span>{{ pageQuery.page - 1 }}</span>
+          <span>页</span>
+        </span>
       </el-button>
 
       <div class="result-cards">
@@ -67,12 +120,17 @@
       </div>
 
       <el-button
+        v-if="pageQuery.page < (pageData?.total_pages ?? 0)"
         class="page-btn"
-        circle
-        :disabled="pageQuery.page >= (pageData?.total_pages ?? 0)"
+        type="primary"
+        plain
         @click="_nextPage"
       >
-        <el-icon><ArrowRight /></el-icon>
+        <span class="page-btn-text">
+          <span>第</span>
+          <span>{{ pageQuery.page + 1 }}</span>
+          <span>页</span>
+        </span>
       </el-button>
     </div>
 
@@ -90,12 +148,12 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   opinionDeleteResult,
   opinionPaginated,
   type OpinionCard,
+  type OpinionQueryParam,
 } from '@/api/company-opinion.api'
 import { aiProviderList, type AiProvider } from '@/api/ai-provider.api'
 import { useDataOwnerStore } from '@/stores/data-owner.store'
@@ -116,15 +174,30 @@ const pageData = ref<PageData<OpinionCard>>()
 const pageQuery = ref<PageQuery>({ page: 1, size: PAGE_SIZE })
 const selectedId = ref(0)
 const loading = ref(false)
+const searchForm = ref({ company_name: '', company_credit_code: '' })
+const searchTimeRange = ref<[string, string] | null>(null)
+// 当前选中供应商（二级 tab）在当前数据归属下的数据量，仅当前 tab 展示角标
+const providerCounts = ref<Record<string, number>>({})
+
+const _buildQuery = (): OpinionQueryParam => ({
+  data_owner: dataOwner.value,
+  ai_provider: aiProvider.value,
+  company_name: searchForm.value.company_name.trim() || undefined,
+  company_credit_code: searchForm.value.company_credit_code.trim() || undefined,
+  search_time_start: searchTimeRange.value?.[0],
+  search_time_end: searchTimeRange.value?.[1],
+})
 
 const _load = async () => {
-  if (!dataOwner.value || !aiProvider.value) return
+  const owner = dataOwner.value
+  const provider = aiProvider.value
+  if (!owner || !provider) return
   loading.value = true
   try {
-    pageData.value = await opinionPaginated(
-      { data_owner: dataOwner.value, ai_provider: aiProvider.value },
-      pageQuery.value,
-    )
+    const data = await opinionPaginated(_buildQuery(), pageQuery.value)
+    if (dataOwner.value !== owner || aiProvider.value !== provider) return
+    pageData.value = data
+    providerCounts.value = { ...providerCounts.value, [provider]: data.total }
   } catch (e) {
     ElMessage.error((e as Error).message)
   } finally {
@@ -140,7 +213,28 @@ onMounted(async () => {
   await _load()
 })
 
-const _onTabChange = () => {
+const _onOwnerTabChange = () => {
+  pageQuery.value.page = 1
+  selectedId.value = 0
+  providerCounts.value = {}
+  _load()
+}
+
+const _onProviderTabChange = () => {
+  pageQuery.value.page = 1
+  selectedId.value = 0
+  _load()
+}
+
+const _search = () => {
+  pageQuery.value.page = 1
+  selectedId.value = 0
+  _load()
+}
+
+const _reset = () => {
+  searchForm.value = { company_name: '', company_credit_code: '' }
+  searchTimeRange.value = null
   pageQuery.value.page = 1
   selectedId.value = 0
   _load()
@@ -201,13 +295,43 @@ const _delete = async (item: OpinionCard) => {
 .provider-tabs {
   margin-top: -20px;
 }
+.provider-tab-badge {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+.provider-tab-badge :deep(.el-badge__content) {
+  position: static;
+  transform: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 8px;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  font-size: 11px;
+  line-height: 16px;
+  border-radius: 4px;
+  background-color: var(--el-color-primary);
+  border-color: var(--el-color-primary);
+}
 .result-cards-wrap {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 8px;
 }
 .page-btn {
   flex: none;
+  height: auto;
+  padding: 8px 10px;
+}
+.page-btn-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.4;
 }
 .result-cards {
   flex: 1;

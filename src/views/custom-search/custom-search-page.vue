@@ -261,6 +261,10 @@ const _search = async () => {
     ElMessage.warning('请选择提示词')
     return
   }
+  if (!dataCategory.value) {
+    ElMessage.warning('请选择关键词分类')
+    return
+  }
   loading.value = true
   const mask = ElLoading.service({ fullscreen: true, text: '搜索中，请稍候...' })
   try {

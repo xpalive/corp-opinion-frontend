@@ -4,6 +4,10 @@ import type { PageData, PageQuery } from '@/types/common.type'
 export interface OpinionQueryParam {
   data_owner: string
   ai_provider: string
+  company_name?: string
+  company_credit_code?: string
+  search_time_start?: string
+  search_time_end?: string
 }
 
 export interface OpinionCard {
