@@ -39,7 +39,7 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="360">
+      <el-table-column label="操作" width="430">
         <template #default="{ row }">
           <el-button
             v-if="row.runtime_status === 'stopped'"
@@ -61,6 +61,7 @@
           >
             立即执行
           </el-button>
+          <el-button link type="danger" size="small" @click="_interrupt(row)">中断执行</el-button>
           <el-button link type="primary" size="small" @click="_openRuntime(row)">
             查看日志
           </el-button>
@@ -201,6 +202,7 @@ import {
   scheduledTaskTypes,
   startScheduledTask,
   stopScheduledTask,
+  interruptScheduledTask,
   updateScheduledTask,
   type ScheduledTask,
   type TaskRuntime,
@@ -269,6 +271,16 @@ const _runNow = async (row: ScheduledTask) => {
     await _load()
   } catch (e) {
     ElMessage.error((e as Error).message)
+  }
+}
+
+const _interrupt = async (row: ScheduledTask) => {
+  try {
+    await interruptScheduledTask(row.id)
+    ElMessage.success('已发送中断信号，任务正在协同中断中')
+    await _load()
+  } catch (e) {
+    ElMessage.warning((e as Error).message)
   }
 }
 

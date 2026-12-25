@@ -83,6 +83,10 @@ export function runScheduledTaskNow(id: number) {
   return post<void>(`/scheduled_task/${id}/run`)
 }
 
+export function interruptScheduledTask(id: number) {
+  return post<void>(`/scheduled_task/${id}/interrupt`)
+}
+
 export function scheduledTaskRuntime(id: number) {
   return get<TaskRuntime>(`/scheduled_task/${id}/runtime`)
 }
