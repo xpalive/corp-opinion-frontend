@@ -27,13 +27,13 @@ const router = createRouter({
   routes: [
     {
       path: '/',
-      redirect: '/welcome',
+      redirect: '/login',
     },
-    // {
-    //   path: '/dashboard',
-    //   name: 'dashboard',
-    //   component: loadView('dashboard/dashboard-page', '企业舆情'),
-    // }
+    {
+      path: '/login',
+      name: 'login',
+      component: () => import('@/views/login/login-page.vue'),
+    },
   ],
 })
 
