@@ -36,9 +36,25 @@
           {{ getDictLabel(row.data_owner, ownerMap) }}
         </template>
       </el-table-column>
-      <el-table-column fixed="right" label="操作" min-width="160">
+      <el-table-column label="导入时间" min-width="170">
+        <template #default="{ row }">{{ formatTime(row.import_time) }}</template>
+      </el-table-column>
+      <el-table-column label="更新时间" min-width="170">
+        <template #default="{ row }">{{ formatTime(row.update_time) }}</template>
+      </el-table-column>
+      <el-table-column fixed="right" label="操作" min-width="230">
         <template #default="{ row }">
           <el-button link type="primary" size="small" @click="_openEdit(row)">修改</el-button>
+          <el-button
+            link
+            type="primary"
+            size="small"
+            :loading="updatingIds.includes(row.id)"
+            :disabled="updatingIds.includes(row.id)"
+            @click="_updateName(row)"
+          >
+            更新名称
+          </el-button>
           <el-button link type="danger" size="small" @click="_handleRemove(row)">删除</el-button>
         </template>
       </el-table-column>
@@ -92,6 +108,7 @@ import {
   batchDeleteCompany,
   companyDownload,
   companyPaginated,
+  companyUpdateName,
   removeById,
   updateCompany,
   type Company,
@@ -105,10 +122,31 @@ import { useDataOwnerStore } from '@/stores/data-owner.store'
 import CompanyUploadDialog from '@/views/company/company-upload.vue'
 
 const pageData = ref<PageData<Company>>()
+
+const formatTime = (value: string) => (value ? new Date(value).toLocaleString('zh-CN', { hour12: false }) : '')
 const loading = ref(false)
 const errorMsg = ref('')
 
 const uploadOpen = ref(false)
+const updatingIds = ref<number[]>([])
+
+const _updateName = async (row: Company) => {
+  if (updatingIds.value.includes(row.id)) return
+  updatingIds.value = [...updatingIds.value, row.id]
+  try {
+    const res = await companyUpdateName(row.id)
+    if (res.updated) {
+      ElMessage.success(res.message)
+      _companyPaginated()
+    } else {
+      ElMessage.warning(res.message)
+    }
+  } catch (e) {
+    ElMessage.error((e as Error).message)
+  } finally {
+    updatingIds.value = updatingIds.value.filter((id) => id !== row.id)
+  }
+}
 
 const dataOwnerStore = useDataOwnerStore()
 const ownerMap = computed(() => dataOwnerStore.ownerMap)

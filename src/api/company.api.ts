@@ -15,6 +15,8 @@ export interface Company {
   company_credit_code: string
   priority: number
   data_owner: string
+  import_time: string
+  update_time: string
 }
 
 export interface CompanyParam {
@@ -58,4 +60,14 @@ export function updateCompany(id: number, body: CompanyParam) {
 
 export function batchDeleteCompany(ids: number[]) {
   return post<number>('/company/batch_delete', { ids })
+}
+
+export interface CompanyNameUpdateResult {
+  updated: boolean
+  company_name: string
+  message: string
+}
+
+export function companyUpdateName(id: number) {
+  return post<CompanyNameUpdateResult>(`/company/${id}/update_name`)
 }
