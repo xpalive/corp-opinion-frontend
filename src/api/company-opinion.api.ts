@@ -95,6 +95,15 @@ export function opinionDetailPaginated(body: OpinionDetailQueryParam, pageQuery:
   })
 }
 
+export interface OpinionDetailStats {
+  tagged_company_count: number
+  tag_count: number
+}
+
+export function opinionDetailStats(body: OpinionDetailQueryParam) {
+  return post<OpinionDetailStats>('/company_opinion/detail/stats', body)
+}
+
 export function opinionDetailExport(body: OpinionDetailQueryParam) {
   return downloadBlob('/company_opinion/detail/export', body)
 }

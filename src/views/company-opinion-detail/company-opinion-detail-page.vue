@@ -66,6 +66,7 @@
         <el-form-item>
           <el-button type="primary" @click="_search">查询</el-button>
           <el-button @click="_reset">重置</el-button>
+          <el-button @click="_openStats">查看统计信息</el-button>
         </el-form-item>
       </el-form>
 
@@ -281,6 +282,19 @@
       </el-table-column>
     </el-table>
 
+    <el-drawer v-model="statsVisible" title="统计信息" size="360px">
+      <div class="stats-list">
+        <div class="stat-card">
+          <span class="stat-label">有标签企业数</span>
+          <span class="stat-value">{{ stats?.tagged_company_count ?? 0 }}</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">标签总数</span>
+          <span class="stat-value">{{ stats?.tag_count ?? 0 }}</span>
+        </div>
+      </div>
+    </el-drawer>
+
     <el-pagination
       v-model:current-page="pageQuery.page"
       v-model:page-size="pageQuery.size"
@@ -302,9 +316,11 @@ import {
   opinionDetailAiAnalyze,
   opinionDetailExport,
   opinionDetailPaginated,
+  opinionDetailStats,
   opinionDetailUpdateStatus,
   type OpinionDetailItem,
   type OpinionDetailQueryParam,
+  type OpinionDetailStats,
 } from '@/api/company-opinion.api'
 import { aiProviderList, type AiProvider } from '@/api/ai-provider.api'
 import { useDataOwnerStore } from '@/stores/data-owner.store'
@@ -387,6 +403,8 @@ const queryBody = ref<Omit<OpinionDetailQueryParam, 'data_owner' | 'ai_provider'
 })
 const searchTimeRange = ref<[string, string] | null>(null)
 const pageData = ref<PageData<OpinionDetailItem>>()
+const stats = ref<OpinionDetailStats>()
+const statsVisible = ref(false)
 const pageQuery = ref<PageQuery>({ page: 1, size: 10 })
 const loading = ref(false)
 const exporting = ref(false)
@@ -464,6 +482,20 @@ const _buildQuery = (): OpinionDetailQueryParam => ({
     ? queryBody.value.process_status
     : undefined,
 })
+
+const _loadStats = async () => {
+  if (!dataOwner.value || !aiProvider.value) return
+  stats.value = await opinionDetailStats(_buildQuery())
+}
+
+const _openStats = async () => {
+  statsVisible.value = true
+  try {
+    await _loadStats()
+  } catch (e) {
+    ElMessage.error((e as Error).message)
+  }
+}
 
 const _load = async () => {
   if (!dataOwner.value || !aiProvider.value) return
@@ -559,6 +591,29 @@ const _onTagStatusChange = (row: OpinionDetailItem, status: number) => {
   align-items: center;
   gap: 8px;
   flex: none;
+}
+.stats-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.stat-card {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: #f5f9ff;
+  border: 1px solid #d9ecff;
+  border-radius: 6px;
+}
+.stat-label {
+  color: #606266;
+  font-size: 13px;
+}
+.stat-value {
+  color: #409eff;
+  font-size: 20px;
+  font-weight: 600;
 }
 .row-actions {
   display: flex;
