@@ -289,7 +289,11 @@
               @changed="_onTagCountChange(row, $event)"
               @status-changed="_onTagStatusChange(row, $event)"
             />
-            <span class="action-link" @click="_aiAnalyze(row)">
+            <span
+              class="action-link"
+              :class="{ 'action-link-unconfigured': !hasAnalyzerConfig }"
+              @click="_aiAnalyze(row)"
+            >
               {{ aiAnalyzingIds.includes(row.id) ? '分析中...' : 'AI分析' }}
             </span>
             <span class="action-link" @click="_confirm(row)">确认</span>
@@ -355,6 +359,7 @@ import {
   type OpinionDetailStats,
 } from '@/api/company-opinion.api'
 import { aiProviderList, type AiProvider } from '@/api/ai-provider.api'
+import { dataOwnerAnalyzerList } from '@/api/analyzer.api'
 import { useDataOwnerStore } from '@/stores/data-owner.store'
 import type { PageData, PageQuery } from '@/types/common.type'
 import { LAYOUT, PAGE_SIZES } from '@/utils/common.const'
@@ -434,6 +439,9 @@ const providerList = ref<AiProvider[]>([])
 
 const dataOwner = ref('')
 const aiProvider = ref('')
+// 已配置 AI 分析器的数据归属集合
+const configuredAnalyzerOwners = ref<Set<string>>(new Set())
+const hasAnalyzerConfig = computed(() => configuredAnalyzerOwners.value.has(dataOwner.value))
 const queryBody = ref<Omit<OpinionDetailQueryParam, 'data_owner' | 'ai_provider'>>({
   company_name: '',
   company_credit_code: '',
@@ -453,6 +461,10 @@ const aiAnalyzingIds = ref<number[]>([])
 const selectedRows = ref<OpinionDetailItem[]>([])
 
 const _aiAnalyze = async (row: OpinionDetailItem) => {
+  if (!hasAnalyzerConfig.value) {
+    ElMessage.warning('未配置对应数据集的AI分析器')
+    return
+  }
   if (aiAnalyzingIds.value.includes(row.id)) return
   if (aiAnalyzingIds.value.length >= 5) {
     ElMessage.warning('最多同时进行 5 个 AI 分析，请稍候')
@@ -572,6 +584,8 @@ const _export = async () => {
 onMounted(async () => {
   await dataOwnerStore.loadOwnerList()
   providerList.value = await aiProviderList(true)
+  const analyzerList = await dataOwnerAnalyzerList()
+  configuredAnalyzerOwners.value = new Set(analyzerList.map((item) => item.data_owner))
   dataOwner.value = ownerList.value[0]?.code ?? ''
   aiProvider.value = providerList.value[0]?.ai_name ?? ''
   await _load()
@@ -681,6 +695,12 @@ const _onTagStatusChange = (row: OpinionDetailItem, status: number) => {
 }
 .action-link:hover {
   color: #66b1ff;
+}
+.action-link.action-link-unconfigured {
+  color: #e6a23c;
+}
+.action-link.action-link-unconfigured:hover {
+  color: #ebb563;
 }
 .action-arrow {
   display: inline-flex;
