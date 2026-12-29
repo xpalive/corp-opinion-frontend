@@ -93,6 +93,13 @@ class RouterRecordService {
             icon: 'Van',
           },
           {
+            path: '/analyzer',
+            name: 'analyzer',
+            nameZh: 'AI分析器配置',
+            filePath: 'analyzer/analyzer-page',
+            icon: 'Cpu',
+          },
+          {
             path: '/icon',
             name: 'icon',
             nameZh: '图标管理',
