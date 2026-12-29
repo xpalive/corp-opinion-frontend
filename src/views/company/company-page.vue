@@ -19,6 +19,16 @@
         <el-button type="danger" :disabled="!selectedRows.length" @click="_batchRemove">
           批量删除
         </el-button>
+        <el-popover placement="bottom-end" :width="200" trigger="click">
+          <template #reference>
+            <el-button class="column-btn">列设置</el-button>
+          </template>
+          <el-checkbox-group v-model="visibleColumns" class="column-options">
+            <el-checkbox v-for="col in columnOptions" :key="col.key" :value="col.key">
+              {{ col.label }}
+            </el-checkbox>
+          </el-checkbox-group>
+        </el-popover>
       </el-form-item>
     </el-form>
     <el-table
@@ -28,18 +38,46 @@
       @selection-change="_onSelectionChange"
     >
       <el-table-column type="selection" width="55" />
-      <el-table-column fixed prop="company_name" label="企业名称" min-width="220" />
-      <el-table-column prop="company_credit_code" label="统一信用代码" min-width="160" />
-      <el-table-column prop="priority" label="优先级" min-width="90" />
-      <el-table-column label="数据归属" min-width="120">
+      <el-table-column
+        v-if="visibleColumns.includes('company_name')"
+        fixed
+        prop="company_name"
+        label="企业名称"
+        min-width="220"
+      />
+      <el-table-column
+        v-if="visibleColumns.includes('company_credit_code')"
+        prop="company_credit_code"
+        label="统一信用代码"
+        min-width="160"
+      />
+      <el-table-column
+        v-if="visibleColumns.includes('priority')"
+        prop="priority"
+        label="优先级"
+        min-width="90"
+      />
+      <el-table-column
+        v-if="visibleColumns.includes('data_owner')"
+        label="数据归属"
+        min-width="120"
+      >
         <template #default="{ row }">
           {{ getDictLabel(row.data_owner, ownerMap) }}
         </template>
       </el-table-column>
-      <el-table-column label="导入时间" min-width="170">
+      <el-table-column
+        v-if="visibleColumns.includes('import_time')"
+        label="导入时间"
+        min-width="170"
+      >
         <template #default="{ row }">{{ formatTime(row.import_time) }}</template>
       </el-table-column>
-      <el-table-column label="更新时间" min-width="170">
+      <el-table-column
+        v-if="visibleColumns.includes('update_time')"
+        label="更新时间"
+        min-width="170"
+      >
         <template #default="{ row }">{{ formatTime(row.update_time) }}</template>
       </el-table-column>
       <el-table-column fixed="right" label="操作" min-width="230">
@@ -101,7 +139,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   addCompany,
@@ -124,6 +162,35 @@ import CompanyUploadDialog from '@/views/company/company-upload.vue'
 const pageData = ref<PageData<Company>>()
 
 const formatTime = (value: string) => (value ? new Date(value).toLocaleString('zh-CN', { hour12: false }) : '')
+
+const COLUMN_OPTIONS = [
+  { key: 'company_name', label: '企业名称' },
+  { key: 'company_credit_code', label: '统一信用代码' },
+  { key: 'priority', label: '优先级' },
+  { key: 'data_owner', label: '数据归属' },
+  { key: 'import_time', label: '导入时间' },
+  { key: 'update_time', label: '更新时间' },
+]
+const COLUMN_STORAGE_KEY = 'company-columns'
+const ALL_COLUMN_KEYS = COLUMN_OPTIONS.map((col) => col.key)
+const DEFAULT_COLUMN_KEYS = ['company_name', 'company_credit_code', 'priority', 'data_owner']
+
+const columnOptions = COLUMN_OPTIONS
+const savedColumns = (() => {
+  try {
+    const value = JSON.parse(localStorage.getItem(COLUMN_STORAGE_KEY) ?? 'null')
+    return Array.isArray(value)
+      ? value.filter((key) => ALL_COLUMN_KEYS.includes(key))
+      : null
+  } catch {
+    return null
+  }
+})()
+const visibleColumns = ref<string[]>(savedColumns ?? DEFAULT_COLUMN_KEYS)
+watch(visibleColumns, (value) => {
+  localStorage.setItem(COLUMN_STORAGE_KEY, JSON.stringify(value))
+})
+
 const loading = ref(false)
 const errorMsg = ref('')
 
@@ -308,4 +375,10 @@ const handleSubmit = async () => {
   }
 }
 </script>
-<style scoped></style>
+<style scoped>
+.column-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+</style>

@@ -63,6 +63,26 @@
             />
           </el-select>
         </el-form-item>
+        <el-form-item label="标签数">
+          <el-select
+            v-model="queryBody.has_tag"
+            clearable
+            placeholder="请选择"
+            style="width: 100px"
+          >
+            <el-option label="有" :value="true" />
+            <el-option label="无" :value="false" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="AI分析时间">
+          <el-date-picker
+            v-model="analysisTimeRange"
+            type="daterange"
+            value-format="YYYY-MM-DD"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+          />
+        </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="_search">查询</el-button>
           <el-button @click="_reset">重置</el-button>
@@ -238,6 +258,18 @@
         </template>
       </el-table-column>
       <el-table-column
+        v-if="visibleColumns.includes('create_time')"
+        prop="create_time"
+        label="发现时间"
+        width="170"
+      />
+      <el-table-column
+        v-if="visibleColumns.includes('analysis_time')"
+        prop="analysis_time"
+        label="AI分析时间"
+        width="170"
+      />
+      <el-table-column
         v-if="visibleColumns.includes('process_status')"
         label="处理状态"
         width="130"
@@ -330,10 +362,14 @@ import { getDictLabel } from '@/utils/utils'
 import LongTextPopover from '@/views/common/components/LongTextPopover.vue'
 import OpinionDetailTagPopover from './components/opinion-detail-tag-popover.vue'
 
-const processStatusMap: Record<number, { label: string; type: 'info' | 'warning' | 'success' }> = {
+const processStatusMap: Record<
+  number,
+  { label: string; type: 'info' | 'warning' | 'success' | 'primary' }
+> = {
   0: { label: '未处理', type: 'info' },
   1: { label: 'AI处理', type: 'warning' },
   2: { label: '人员处理', type: 'success' },
+  3: { label: '已导出', type: 'primary' },
 }
 const statusOptions = Object.entries(processStatusMap).map(([value, item]) => ({
   value: Number(value),
@@ -357,6 +393,8 @@ const COLUMN_OPTIONS = [
   { key: 'content', label: '内容' },
   { key: 'tag_count', label: '标签数' },
   { key: 'analysis_result', label: '分析结果' },
+  { key: 'create_time', label: '发现时间' },
+  { key: 'analysis_time', label: 'AI分析时间' },
   { key: 'process_status', label: '处理状态' },
 ]
 const COLUMN_STORAGE_KEY = 'company-opinion-detail-columns'
@@ -400,9 +438,12 @@ const queryBody = ref<Omit<OpinionDetailQueryParam, 'data_owner' | 'ai_provider'
   company_name: '',
   company_credit_code: '',
   process_status: [],
+  has_tag: undefined,
 })
 const searchTimeRange = ref<[string, string] | null>(null)
+const analysisTimeRange = ref<[string, string] | null>(null)
 const pageData = ref<PageData<OpinionDetailItem>>()
+const appliedQuery = ref<OpinionDetailQueryParam>()
 const stats = ref<OpinionDetailStats>()
 const statsVisible = ref(false)
 const pageQuery = ref<PageQuery>({ page: 1, size: 10 })
@@ -481,6 +522,9 @@ const _buildQuery = (): OpinionDetailQueryParam => ({
   process_status: queryBody.value.process_status?.length
     ? queryBody.value.process_status
     : undefined,
+  has_tag: typeof queryBody.value.has_tag === 'boolean' ? queryBody.value.has_tag : undefined,
+  analysis_time_start: analysisTimeRange.value?.[0],
+  analysis_time_end: analysisTimeRange.value?.[1],
 })
 
 const _loadStats = async () => {
@@ -499,9 +543,12 @@ const _openStats = async () => {
 
 const _load = async () => {
   if (!dataOwner.value || !aiProvider.value) return
+  const query = _buildQuery()
+  // 记录本次已生效的搜索条件，导出时使用同一条件
+  appliedQuery.value = query
   loading.value = true
   try {
-    pageData.value = await opinionDetailPaginated(_buildQuery(), pageQuery.value)
+    pageData.value = await opinionDetailPaginated(query, pageQuery.value)
   } catch (e) {
     ElMessage.error((e as Error).message)
   } finally {
@@ -510,10 +557,11 @@ const _load = async () => {
 }
 
 const _export = async () => {
-  if (!dataOwner.value || !aiProvider.value) return
+  if (!dataOwner.value || !aiProvider.value || !appliedQuery.value) return
   exporting.value = true
   try {
-    await opinionDetailExport(_buildQuery())
+    await opinionDetailExport(appliedQuery.value)
+    await _load()
   } catch (e) {
     ElMessage.error((e as Error).message)
   } finally {
@@ -549,8 +597,14 @@ const _search = () => {
 }
 
 const _reset = () => {
-  queryBody.value = { company_name: '', company_credit_code: '', process_status: [] }
+  queryBody.value = {
+    company_name: '',
+    company_credit_code: '',
+    process_status: [],
+    has_tag: undefined,
+  }
   searchTimeRange.value = null
+  analysisTimeRange.value = null
   pageQuery.value.page = 1
   _load()
 }

@@ -17,21 +17,9 @@
       <el-tab-pane
         v-for="provider in providerList"
         :key="provider.ai_key"
+        :label="provider.ai_name"
         :name="provider.ai_name"
-      >
-        <template #label>
-          <el-badge
-            class="provider-tab-badge"
-            :value="providerCounts[provider.ai_name] ?? 0"
-            :hidden="
-              provider.ai_name !== aiProvider ||
-              providerCounts[provider.ai_name] === undefined
-            "
-          >
-            {{ provider.ai_name }}
-          </el-badge>
-        </template>
-      </el-tab-pane>
+      />
     </el-tabs>
 
     <el-form inline class="search-form" @submit.prevent>
@@ -63,6 +51,7 @@
       <el-form-item>
         <el-button type="primary" @click="_search">查询</el-button>
         <el-button @click="_reset">重置</el-button>
+        <el-button @click="_openStats">查看统计信息</el-button>
       </el-form-item>
     </el-form>
 
@@ -143,6 +132,15 @@
       />
       <div v-else class="panel-placeholder">请选择企业查看结果</div>
     </div>
+
+    <el-drawer v-model="statsVisible" title="统计信息" size="360px">
+      <div class="stats-list">
+        <div class="stat-card">
+          <span class="stat-label">当前搜索的企业总数量</span>
+          <span class="stat-value">{{ pageData?.total ?? 0 }}</span>
+        </div>
+      </div>
+    </el-drawer>
   </div>
 </template>
 
@@ -176,8 +174,8 @@ const selectedId = ref(0)
 const loading = ref(false)
 const searchForm = ref({ company_name: '', company_credit_code: '' })
 const searchTimeRange = ref<[string, string] | null>(null)
-// 当前选中供应商（二级 tab）在当前数据归属下的数据量，仅当前 tab 展示角标
-const providerCounts = ref<Record<string, number>>({})
+// 统计信息抽屉显隐
+const statsVisible = ref(false)
 
 const _buildQuery = (): OpinionQueryParam => ({
   data_owner: dataOwner.value,
@@ -197,7 +195,6 @@ const _load = async () => {
     const data = await opinionPaginated(_buildQuery(), pageQuery.value)
     if (dataOwner.value !== owner || aiProvider.value !== provider) return
     pageData.value = data
-    providerCounts.value = { ...providerCounts.value, [provider]: data.total }
   } catch (e) {
     ElMessage.error((e as Error).message)
   } finally {
@@ -216,7 +213,6 @@ onMounted(async () => {
 const _onOwnerTabChange = () => {
   pageQuery.value.page = 1
   selectedId.value = 0
-  providerCounts.value = {}
   _load()
 }
 
@@ -258,6 +254,10 @@ const _select = (item: OpinionCard) => {
   selectedId.value = item.id
 }
 
+const _openStats = () => {
+  statsVisible.value = true
+}
+
 const _delete = async (item: OpinionCard) => {
   try {
     await ElMessageBox.confirm(
@@ -295,26 +295,28 @@ const _delete = async (item: OpinionCard) => {
 .provider-tabs {
   margin-top: -20px;
 }
-.provider-tab-badge {
-  display: inline-flex;
-  align-items: center;
-  line-height: 1;
+.stats-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
-.provider-tab-badge :deep(.el-badge__content) {
-  position: static;
-  transform: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-left: 8px;
-  width: 16px;
-  height: 16px;
-  padding: 0;
-  font-size: 11px;
-  line-height: 16px;
-  border-radius: 4px;
-  background-color: var(--el-color-primary);
-  border-color: var(--el-color-primary);
+.stat-card {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: #f5f9ff;
+  border: 1px solid #d9ecff;
+  border-radius: 6px;
+}
+.stat-label {
+  color: #606266;
+  font-size: 13px;
+}
+.stat-value {
+  color: #409eff;
+  font-size: 20px;
+  font-weight: 600;
 }
 .result-cards-wrap {
   display: flex;

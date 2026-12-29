@@ -35,6 +35,8 @@ export interface OpinionReference {
   website: string | null
   tag_count: number
   analysis_result?: string | null
+  create_time?: string | null
+  analysis_time?: string | null
   process_status?: number
 }
 
@@ -78,6 +80,8 @@ export interface OpinionDetailItem {
   content: string | null
   tag_count: number
   analysis_result: string | null
+  create_time: string | null
+  analysis_time: string | null
   process_status: number
 }
 
@@ -87,6 +91,9 @@ export interface OpinionDetailQueryParam extends OpinionQueryParam {
   search_time_start?: string
   search_time_end?: string
   process_status?: number[]
+  has_tag?: boolean
+  analysis_time_start?: string
+  analysis_time_end?: string
 }
 
 export function opinionDetailPaginated(body: OpinionDetailQueryParam, pageQuery: PageQuery) {
