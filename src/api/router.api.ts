@@ -100,6 +100,13 @@ class RouterRecordService {
             icon: 'Cpu',
           },
           {
+            path: '/post-analyzer',
+            name: 'postAnalyzer',
+            nameZh: 'AI筛选器配置',
+            filePath: 'post-analyzer/post-analyzer-page',
+            icon: 'Filter',
+          },
+          {
             path: '/icon',
             name: 'icon',
             nameZh: '图标管理',
