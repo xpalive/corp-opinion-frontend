@@ -127,7 +127,7 @@ export function opinionDetailUpdateStatus(body: OpinionDetailStatusParam) {
 export interface OpinionAnalyzeResult {
   detail_id: number
   processed: boolean
-  process_status: number
+  process_status: number | null
   analysis_result: string | null
 }
 
