@@ -111,6 +111,9 @@
             </el-dropdown-menu>
           </template>
         </el-dropdown>
+        <el-button type="danger" :disabled="!selectedRows.length" @click="_batchDelete">
+          批量删除
+        </el-button>
         <el-button type="primary" :loading="exporting" @click="_export">导出</el-button>
         <el-popover placement="bottom-end" :width="200" trigger="click">
           <template #reference>
@@ -347,9 +350,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { ArrowDown } from '@element-plus/icons-vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   opinionDetailAiAnalyze,
+  opinionDetailBatchDelete,
   opinionDetailExport,
   opinionDetailPaginated,
   opinionDetailStats,
@@ -511,6 +515,39 @@ const _batchConfirm = () => {
     selectedRows.value.map((row) => row.id),
     2,
   )
+}
+
+const _batchDelete = async () => {
+  if (!selectedRows.value.length) return
+  try {
+    await ElMessageBox.confirm(
+      `确定删除选中的 ${selectedRows.value.length} 条舆情详情吗？`,
+      '删除确认',
+      {
+        type: 'warning',
+        confirmButtonText: '删除',
+        cancelButtonText: '取消',
+      },
+    )
+  } catch {
+    return
+  }
+  try {
+    await opinionDetailBatchDelete({
+      ids: selectedRows.value.map((row) => row.id),
+    })
+    ElMessage.success('删除成功')
+    if (
+      (pageData.value?.items.length ?? 0) <= selectedRows.value.length &&
+      pageQuery.value.page > 1
+    ) {
+      pageQuery.value.page -= 1
+    }
+    selectedRows.value = []
+    await _load()
+  } catch (e) {
+    ElMessage.error((e as Error).message)
+  }
 }
 
 const _onSingleStatusCommand = (row: OpinionDetailItem, command: number | string) => {

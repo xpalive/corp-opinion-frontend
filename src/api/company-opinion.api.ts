@@ -124,6 +124,14 @@ export function opinionDetailUpdateStatus(body: OpinionDetailStatusParam) {
   return post<void>('/company_opinion/detail/status', body)
 }
 
+export interface OpinionDetailDeleteParam {
+  ids: number[]
+}
+
+export function opinionDetailBatchDelete(body: OpinionDetailDeleteParam) {
+  return del<void>('/company_opinion/detail', body)
+}
+
 export interface OpinionAnalyzeResult {
   detail_id: number
   processed: boolean
