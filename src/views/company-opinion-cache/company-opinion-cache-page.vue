@@ -80,15 +80,26 @@
         >
           <div class="company-header">
             <div class="company-name" :title="item.company_name">{{ item.company_name }}</div>
-            <el-button
-              class="delete-btn"
-              link
-              type="danger"
-              size="small"
-              @click.stop="_delete(item)"
-            >
-              删除
-            </el-button>
+            <div class="card-actions">
+              <el-button
+                class="delete-btn"
+                link
+                type="primary"
+                size="small"
+                @click.stop="_openStatus(item)"
+              >
+                状态
+              </el-button>
+              <el-button
+                class="delete-btn"
+                link
+                type="danger"
+                size="small"
+                @click.stop="_delete(item)"
+              >
+                删除
+              </el-button>
+            </div>
           </div>
           <div class="card-row">
             <span class="label">统一信用代码</span>
@@ -140,6 +151,28 @@
         </div>
       </div>
     </el-drawer>
+
+    <el-drawer v-model="statusVisible" title="状态信息" size="360px">
+      <div class="stats-list">
+        <div class="stat-card">
+          <span class="stat-label">迁移状态</span>
+          <el-tag
+            :type="cacheStatusMap[statusInfo?.process_status ?? 0]?.type ?? 'info'"
+            size="small"
+          >
+            {{
+              cacheStatusMap[statusInfo?.process_status ?? 0]?.label ??
+              statusInfo?.process_status ??
+              '-'
+            }}
+          </el-tag>
+        </div>
+        <div class="status-block">
+          <div class="stat-label">AI分析结果</div>
+          <div class="status-content">{{ statusInfo?.analysis_result || '暂无' }}</div>
+        </div>
+      </div>
+    </el-drawer>
   </div>
 </template>
 
@@ -149,6 +182,8 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   opinionCacheDeleteResult,
   opinionCachePaginated,
+  opinionCacheStatus,
+  type OpinionCacheStatus,
   type OpinionCard,
   type OpinionQueryParam,
 } from '@/api/company-opinion.api'
@@ -174,6 +209,17 @@ const searchForm = ref({ company_name: '', company_credit_code: '' })
 const searchTimeRange = ref<[string, string] | null>(null)
 // 统计信息抽屉显隐
 const statsVisible = ref(false)
+// 状态信息抽屉
+const statusVisible = ref(false)
+const statusInfo = ref<OpinionCacheStatus>()
+const cacheStatusMap: Record<
+  number,
+  { label: string; type: 'info' | 'warning' | 'success' }
+> = {
+  0: { label: '未处理', type: 'info' },
+  10: { label: '已处理未迁移', type: 'warning' },
+  11: { label: '已处理已迁移', type: 'success' },
+}
 
 const _buildQuery = (): OpinionQueryParam => ({
   data_owner: dataOwner.value,
@@ -254,6 +300,16 @@ const _select = (item: OpinionCard) => {
 
 const _openStats = () => {
   statsVisible.value = true
+}
+
+const _openStatus = async (item: OpinionCard) => {
+  statusInfo.value = undefined
+  statusVisible.value = true
+  try {
+    statusInfo.value = await opinionCacheStatus(item.id)
+  } catch (e) {
+    ElMessage.error((e as Error).message)
+  }
 }
 
 const _delete = async (item: OpinionCard) => {
@@ -372,6 +428,28 @@ const _delete = async (item: OpinionCard) => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.card-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.status-block {
+  padding: 14px 16px;
+  background: #f5f9ff;
+  border: 1px solid #d9ecff;
+  border-radius: 6px;
+}
+.status-content {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #303133;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 240px;
+  overflow: auto;
 }
 .delete-btn {
   flex: none;

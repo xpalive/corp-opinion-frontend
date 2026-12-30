@@ -64,6 +64,16 @@ export function opinionCacheDeleteResult(id: number) {
   return del<void>(`/company_opinion_cache/result/${id}`)
 }
 
+export interface OpinionCacheStatus {
+  id: number
+  process_status: number
+  analysis_result: string | null
+}
+
+export function opinionCacheStatus(id: number) {
+  return get<OpinionCacheStatus>(`/company_opinion_cache/status/${id}`)
+}
+
 export interface OpinionDetailItem {
   id: number
   result_id: number
