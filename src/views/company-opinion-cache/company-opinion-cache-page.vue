@@ -1,5 +1,5 @@
 <template>
-  <div class="company-opinion-page">
+  <div class="company-opinion-cache-page">
     <el-tabs v-model="dataOwner" class="owner-tabs" @tab-change="_onOwnerTabChange">
       <el-tab-pane
         v-for="owner in ownerList"
@@ -124,9 +124,8 @@
     </div>
 
     <div class="result-panel">
-      <component
-        :is="resultPanel"
-        v-if="resultPanel && selectedId"
+      <OpinionResultPanel
+        v-if="selectedId"
         :key="`${aiProvider}-${selectedId}`"
         :result-id="selectedId"
       />
@@ -148,15 +147,15 @@
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
-  opinionDeleteResult,
-  opinionPaginated,
+  opinionCacheDeleteResult,
+  opinionCachePaginated,
   type OpinionCard,
   type OpinionQueryParam,
 } from '@/api/company-opinion.api'
 import { aiProviderList, type AiProvider } from '@/api/ai-provider.api'
 import { useDataOwnerStore } from '@/stores/data-owner.store'
 import type { PageData, PageQuery } from '@/types/common.type'
-import { providerPanels } from '@/utils/provider-panels'
+import OpinionResultPanel from './components/opinion-result-panel.vue'
 
 const PAGE_SIZE = 5
 
@@ -166,7 +165,6 @@ const providerList = ref<AiProvider[]>([])
 
 const dataOwner = ref('')
 const aiProvider = ref('')
-const resultPanel = computed(() => providerPanels[aiProvider.value])
 
 const pageData = ref<PageData<OpinionCard>>()
 const pageQuery = ref<PageQuery>({ page: 1, size: PAGE_SIZE })
@@ -192,7 +190,7 @@ const _load = async () => {
   if (!owner || !provider) return
   loading.value = true
   try {
-    const data = await opinionPaginated(_buildQuery(), pageQuery.value)
+    const data = await opinionCachePaginated(_buildQuery(), pageQuery.value)
     if (dataOwner.value !== owner || aiProvider.value !== provider) return
     pageData.value = data
   } catch (e) {
@@ -273,7 +271,7 @@ const _delete = async (item: OpinionCard) => {
     return
   }
   try {
-    await opinionDeleteResult(item.id)
+    await opinionCacheDeleteResult(item.id)
     ElMessage.success('删除成功')
     if (selectedId.value === item.id) selectedId.value = 0
     if ((pageData.value?.items.length ?? 0) <= 1 && pageQuery.value.page > 1) {
@@ -287,7 +285,7 @@ const _delete = async (item: OpinionCard) => {
 </script>
 
 <style scoped>
-.company-opinion-page {
+.company-opinion-cache-page {
   display: flex;
   flex-direction: column;
   gap: 12px;

@@ -93,13 +93,11 @@
     </el-collapse>
 
     <div class="result-panel">
-      <component
-        :is="resultPanel"
-        v-if="resultPanel && resultId"
+      <OpinionResultPanel
+        v-if="resultId"
         :key="`${providerName}-${resultId}-${resultVersion}`"
         :result-id="resultId"
       />
-      <div v-else-if="resultId" class="panel-placeholder">该供应商暂不支持结果展示</div>
       <div v-else class="panel-placeholder">请选择企业并搜索</div>
     </div>
   </div>
@@ -110,12 +108,12 @@ import { computed, onMounted, ref } from 'vue'
 import { ElLoading, ElMessage } from 'element-plus'
 import { companyPaginated, type Company } from '@/api/company.api'
 import { aiProviderList, type AiProvider } from '@/api/ai-provider.api'
-import { opinionSearch } from '@/api/company-opinion.api'
+import { opinionCacheSearch } from '@/api/company-opinion.api'
 import { promptList as fetchPromptList, type Prompt } from '@/api/prompt.api'
 import { tagCategories, tagSubNames } from '@/api/tag.api'
 import { useDataOwnerStore } from '@/stores/data-owner.store'
 import StatusSelect from '@/views/common/components/StatusSelect.vue'
-import { providerPanels } from '@/utils/provider-panels'
+import OpinionResultPanel from '@/views/company-opinion-cache/components/opinion-result-panel.vue'
 
 const dataOwnerStore = useDataOwnerStore()
 
@@ -139,7 +137,6 @@ const resultVersion = ref(0)
 const providerName = computed(
   () => providerList.value.find((item) => item.id === providerId.value)?.ai_name ?? '',
 )
-const resultPanel = computed(() => providerPanels[providerName.value])
 const selectedPrompt = computed(() => prompts.value.find((item) => item.id === promptId.value))
 // 与后端 PromptService.replace_placeholders 一致：按 $...$ 顺序替换为企业名称、关键词名称
 const processedPrompt = computed(() => {
@@ -268,7 +265,7 @@ const _search = async () => {
   loading.value = true
   const mask = ElLoading.service({ fullscreen: true, text: '搜索中，请稍候...' })
   try {
-    resultId.value = await opinionSearch({
+    resultId.value = await opinionCacheSearch({
       company_id: selectedCompany.value.id,
       provider_id: providerId.value,
       prompt_id: promptId.value || undefined,

@@ -17,10 +17,10 @@ class RouterRecordService {
         icon: 'Setting',
       },
       {
-        path: '/company-opinion',
-        name: 'companyOpinion',
-        nameZh: '企业舆情',
-        filePath: 'company-opinion/company-opinion-page',
+        path: '/company-opinion-cache',
+        name: 'companyOpinionCache',
+        nameZh: '企业舆情缓存',
+        filePath: 'company-opinion-cache/company-opinion-cache-page',
         icon: 'Collection',
       },
       {

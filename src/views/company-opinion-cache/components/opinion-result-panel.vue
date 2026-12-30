@@ -1,6 +1,6 @@
 <template>
   <div v-if="loading" class="panel-tip">加载中...</div>
-  <div v-else-if="detail" class="deepseek-result">
+  <div v-else-if="detail" class="opinion-result">
     <div class="result-header">
       <span class="company">{{ detail.company_name }}</span>
       <span class="meta">搜索时间：{{ detail.search_time }}</span>
@@ -20,8 +20,10 @@
             {{ ref.title || ref.url }}
           </a>
         </div>
-        <div v-if="ref.type" class="ref-meta">
-          <span>{{ ref.type }}</span>
+        <div v-if="ref.type || ref.website || ref.date" class="ref-meta">
+          <span v-if="ref.type">{{ ref.type }}</span>
+          <span v-if="ref.website">{{ ref.website }}</span>
+          <span v-if="ref.date">{{ ref.date }}</span>
         </div>
         <div v-if="ref.content" class="ref-content">{{ ref.content }}</div>
       </div>
@@ -35,7 +37,7 @@ import { computed, onMounted, ref } from 'vue'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import { ElMessage } from 'element-plus'
-import { opinionResultDetail, type OpinionResultDetail } from '@/api/company-opinion.api'
+import { opinionCacheResultDetail, type OpinionResultDetail } from '@/api/company-opinion.api'
 import PromptReplay from './prompt-replay.vue'
 
 const props = defineProps<{
@@ -53,7 +55,7 @@ const contentHtml = computed(() => {
 onMounted(async () => {
   loading.value = true
   try {
-    detail.value = await opinionResultDetail({
+    detail.value = await opinionCacheResultDetail({
       result_id: props.resultId,
     })
   } catch (e) {
@@ -70,7 +72,7 @@ onMounted(async () => {
   text-align: center;
   color: #909399;
 }
-.deepseek-result {
+.opinion-result {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -190,9 +192,9 @@ onMounted(async () => {
 }
 .ref-content {
   margin-top: 6px;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.6;
-  color: #a8abb2;
+  color: #606266;
   white-space: pre-wrap;
   word-break: break-word;
 }

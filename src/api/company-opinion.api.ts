@@ -43,25 +43,25 @@ export interface OpinionReference {
 export interface OpinionResultDetail extends OpinionCard {
   content: string
   finish_reason: string
-  usage: string
+  usage: Record<string, unknown>
   data_category: string | null
   prompt_id: number | null
   prompt: string | null
   references: OpinionReference[]
 }
 
-export function opinionPaginated(body: OpinionQueryParam, pageQuery: PageQuery) {
-  return post<PageData<OpinionCard>>('/company_opinion/paginated', body, {
+export function opinionCachePaginated(body: OpinionQueryParam, pageQuery: PageQuery) {
+  return post<PageData<OpinionCard>>('/company_opinion_cache/paginated', body, {
     params: pageQuery,
   })
 }
 
-export function opinionResultDetail(body: { result_id: number }) {
-  return post<OpinionResultDetail>('/company_opinion/detail', body)
+export function opinionCacheResultDetail(body: { result_id: number }) {
+  return post<OpinionResultDetail>('/company_opinion_cache/detail', body)
 }
 
-export function opinionDeleteResult(id: number) {
-  return del<void>(`/company_opinion/result/${id}`)
+export function opinionCacheDeleteResult(id: number) {
+  return del<void>(`/company_opinion_cache/result/${id}`)
 }
 
 export interface OpinionDetailItem {
@@ -177,7 +177,7 @@ export interface OpinionSearchParam {
   force?: boolean
 }
 
-export function opinionSearch(body: OpinionSearchParam) {
+export function opinionCacheSearch(body: OpinionSearchParam) {
   // 搜索耗时较长，单独放宽超时时间到 5 分钟
-  return post<number>('/company_opinion/search', body, { timeout: 5 * 60 * 1000 })
+  return post<number>('/company_opinion_cache/search', body, { timeout: 5 * 60 * 1000 })
 }
