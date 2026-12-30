@@ -13,7 +13,6 @@ export interface Prompt {
 export interface PromptParam {
   name: string
   content: string
-  prompt_type: string
   data_owner: string | null
 }
 

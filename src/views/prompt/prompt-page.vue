@@ -42,16 +42,6 @@
         <el-form-item label="提示词名称" required>
           <el-input v-model="form.name" placeholder="请输入提示词名称" />
         </el-form-item>
-        <el-form-item label="提示词类型" required>
-          <el-select v-model="form.prompt_type" placeholder="请选择提示词类型" style="width: 200px">
-            <el-option
-              v-for="item in PROMPT_TYPE_OPTIONS"
-              :key="item.value"
-              :label="item.label"
-              :value="item.value"
-            />
-          </el-select>
-        </el-form-item>
         <el-form-item label="数据归属">
           <StatusSelect v-model="form.data_owner" />
         </el-form-item>
@@ -88,11 +78,6 @@ import LongTextPopover from '@/views/common/components/LongTextPopover.vue'
 import { getDictLabel } from '@/utils/utils'
 import { useDataOwnerStore } from '@/stores/data-owner.store'
 
-const PROMPT_TYPE_OPTIONS = [
-  { label: '系统提示词', value: '系统提示词' },
-  { label: '用户提示词', value: '用户提示词' },
-]
-
 const tipText =
   '请输入提示词内容，用 $内容$ 标注需要替换的词\n示例：\n你是一个舆情搜索助手，根据 $企业名称$ 搜索舆情信息。'
 
@@ -128,7 +113,6 @@ const dialogVisible = ref(false)
 const form = reactive({
   id: 0,
   name: '',
-  prompt_type: '用户提示词',
   data_owner: null as string | null,
   content: '',
   sort: 0,
@@ -138,7 +122,6 @@ const _openAdd = () => {
   Object.assign(form, {
     id: 0,
     name: '',
-    prompt_type: '用户提示词',
     data_owner: null,
     content: '',
     sort: 0,
@@ -150,7 +133,6 @@ const _openEdit = (row: Prompt) => {
   Object.assign(form, {
     id: row.id,
     name: row.name,
-    prompt_type: row.prompt_type,
     data_owner: row.data_owner,
     content: row.content,
     sort: row.sort,
@@ -164,16 +146,12 @@ const handleSubmit = async () => {
   if (!name) {
     return ElMessage.warning('请输入提示词名称')
   }
-  if (!form.prompt_type) {
-    return ElMessage.warning('请选择提示词类型')
-  }
   if (!content) {
     return ElMessage.warning('请输入提示词内容')
   }
   const param = {
     name,
     content,
-    prompt_type: form.prompt_type,
     data_owner: form.data_owner || null,
   }
   if (form.id) {
