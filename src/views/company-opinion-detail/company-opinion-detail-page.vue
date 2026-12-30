@@ -625,12 +625,13 @@ onMounted(async () => {
   configuredAnalyzerOwners.value = new Set(analyzerList.map((item) => item.data_owner))
   dataOwner.value = ownerList.value[0]?.code ?? ''
   aiProvider.value = providerList.value[0]?.ai_name ?? ''
-  await _load()
 })
 
 const _onTabChange = () => {
   pageQuery.value.page = 1
-  _load()
+  pageData.value = undefined
+  appliedQuery.value = undefined
+  selectedRows.value = []
 }
 
 const _onSizeChange = () => {
@@ -657,7 +658,9 @@ const _reset = () => {
   searchTimeRange.value = null
   analysisTimeRange.value = null
   pageQuery.value.page = 1
-  _load()
+  pageData.value = undefined
+  appliedQuery.value = undefined
+  selectedRows.value = []
 }
 
 const _onTagCountChange = (row: OpinionDetailItem, count: number) => {
