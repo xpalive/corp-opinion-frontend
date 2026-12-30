@@ -4,6 +4,7 @@
     <el-table :data="pageData?.items" style="width: 100%">
       <el-table-column prop="name" label="提示词名称" width="280" show-overflow-tooltip />
       <el-table-column prop="prompt_type" label="提示词类型" width="140" />
+      <el-table-column prop="sort" label="排序" width="80" />
       <el-table-column label="数据归属" width="160">
         <template #default="{ row }">
           {{ row.data_owner ? getDictLabel(row.data_owner, ownerMap) : '默认' }}
@@ -53,6 +54,9 @@
         </el-form-item>
         <el-form-item label="数据归属">
           <StatusSelect v-model="form.data_owner" />
+        </el-form-item>
+        <el-form-item v-if="form.id" label="排序">
+          <el-input :model-value="form.sort" disabled style="width: 120px" />
         </el-form-item>
         <el-form-item label="提示词内容" required>
           <el-input v-model="form.content" type="textarea" :rows="10" :placeholder="tipText" />
@@ -127,6 +131,7 @@ const form = reactive({
   prompt_type: '用户提示词',
   data_owner: null as string | null,
   content: '',
+  sort: 0,
 })
 
 const _openAdd = () => {
@@ -136,6 +141,7 @@ const _openAdd = () => {
     prompt_type: '用户提示词',
     data_owner: null,
     content: '',
+    sort: 0,
   })
   dialogVisible.value = true
 }
@@ -147,6 +153,7 @@ const _openEdit = (row: Prompt) => {
     prompt_type: row.prompt_type,
     data_owner: row.data_owner,
     content: row.content,
+    sort: row.sort,
   })
   dialogVisible.value = true
 }

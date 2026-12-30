@@ -4,6 +4,7 @@
     <el-table :data="list" style="width: 100%">
       <el-table-column prop="expression" label="Cron表达式" width="220" show-overflow-tooltip />
       <el-table-column prop="description" label="表达式说明" show-overflow-tooltip />
+      <el-table-column prop="sort" label="排序" width="80" />
       <el-table-column label="操作" width="220">
         <template #default="{ row }">
           <el-button link type="primary" size="small" @click="_move(row, 'up')">上移</el-button>
