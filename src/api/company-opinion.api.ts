@@ -104,6 +104,7 @@ export interface OpinionDetailQueryParam extends OpinionQueryParam {
   has_tag?: boolean
   analysis_time_start?: string
   analysis_time_end?: string
+  analysis_time_sort?: 'asc' | 'desc'
 }
 
 export function opinionDetailPaginated(body: OpinionDetailQueryParam, pageQuery: PageQuery) {

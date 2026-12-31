@@ -129,10 +129,12 @@
     </div>
 
     <el-table
+      ref="tableRef"
       v-loading="loading"
       :data="pageData?.items ?? []"
       style="width: 100%"
       @selection-change="_onSelectionChange"
+      @sort-change="_onSortChange"
     >
       <el-table-column type="selection" width="55" />
       <el-table-column v-if="visibleColumns.includes('id')" prop="id" label="详情ID" width="80" />
@@ -270,7 +272,9 @@
         v-if="visibleColumns.includes('analysis_time')"
         prop="analysis_time"
         label="AI分析时间"
-        width="170"
+        width="180"
+        sortable="custom"
+        :sort-orders="['descending', 'ascending', null]"
       />
       <el-table-column
         v-if="visibleColumns.includes('process_status')"
@@ -454,6 +458,9 @@ const queryBody = ref<Omit<OpinionDetailQueryParam, 'data_owner' | 'ai_provider'
 })
 const searchTimeRange = ref<[string, string] | null>(null)
 const analysisTimeRange = ref<[string, string] | null>(null)
+const analysisTimeSort = ref<'asc' | 'desc'>()
+const tableRef = ref()
+let ignoreSortChange = false
 const pageData = ref<PageData<OpinionDetailItem>>()
 const appliedQuery = ref<OpinionDetailQueryParam>()
 const stats = ref<OpinionDetailStats>()
@@ -492,6 +499,20 @@ const _aiAnalyze = async (row: OpinionDetailItem) => {
 
 const _onSelectionChange = (rows: OpinionDetailItem[]) => {
   selectedRows.value = rows
+}
+
+const _onSortChange = ({
+  prop,
+  order,
+}: {
+  prop: string
+  order: 'ascending' | 'descending' | null
+}) => {
+  if (ignoreSortChange || prop !== 'analysis_time') return
+  analysisTimeSort.value =
+    order === 'ascending' ? 'asc' : order === 'descending' ? 'desc' : undefined
+  pageQuery.value.page = 1
+  _load()
 }
 
 const _updateStatus = async (ids: number[], status: number) => {
@@ -574,6 +595,7 @@ const _buildQuery = (): OpinionDetailQueryParam => ({
   has_tag: typeof queryBody.value.has_tag === 'boolean' ? queryBody.value.has_tag : undefined,
   analysis_time_start: analysisTimeRange.value?.[0],
   analysis_time_end: analysisTimeRange.value?.[1],
+  analysis_time_sort: analysisTimeSort.value,
 })
 
 const _loadStats = async () => {
@@ -657,6 +679,10 @@ const _reset = () => {
   }
   searchTimeRange.value = null
   analysisTimeRange.value = null
+  analysisTimeSort.value = undefined
+  ignoreSortChange = true
+  tableRef.value?.clearSort()
+  ignoreSortChange = false
   pageQuery.value.page = 1
   pageData.value = undefined
   appliedQuery.value = undefined
