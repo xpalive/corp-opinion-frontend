@@ -1,6 +1,20 @@
 <template>
   <div>
-    <el-button type="primary" class="add-btn" @click="_openAdd">新增Cron表达式</el-button>
+    <el-form inline class="search-form" @submit.prevent>
+      <el-form-item label="表达式说明">
+        <el-input
+          v-model="queryDescription"
+          placeholder="请输入表达式说明"
+          clearable
+          @keyup.enter="_search"
+        />
+      </el-form-item>
+      <el-form-item>
+        <el-button type="primary" @click="_search">查询</el-button>
+        <el-button @click="_reset">重置</el-button>
+        <el-button @click="_openAdd">新增Cron表达式</el-button>
+      </el-form-item>
+    </el-form>
     <el-table :data="list" style="width: 100%">
       <el-table-column prop="expression" label="Cron表达式" width="220" show-overflow-tooltip />
       <el-table-column prop="description" label="表达式说明" show-overflow-tooltip />
@@ -57,14 +71,24 @@ import {
 } from '@/api/cron-expression.api'
 
 const list = ref<CronExpression[]>([])
+const queryDescription = ref('')
 
 const _load = async () => {
-  list.value = await cronExpressionList()
+  list.value = await cronExpressionList(queryDescription.value.trim() || undefined)
 }
 
 onMounted(() => {
   _load()
 })
+
+const _search = () => {
+  _load()
+}
+
+const _reset = () => {
+  queryDescription.value = ''
+  _load()
+}
 
 const dialogVisible = ref(false)
 const form = reactive({
@@ -131,7 +155,7 @@ const _remove = async (row: CronExpression) => {
 </script>
 
 <style scoped>
-.add-btn {
+.search-form {
   margin-bottom: 12px;
 }
 </style>

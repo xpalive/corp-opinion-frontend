@@ -4,7 +4,7 @@
   <div v-else>
     <el-form :model="queryBody" inline class="search-form">
       <el-form-item label="企业名称">
-        <el-input v-model="queryBody.company_name" placeholder="请输入" />
+        <el-input v-model="queryBody.company_name" placeholder="请输入" clearable />
       </el-form-item>
       <el-form-item label="数据归属">
         <StatusSelect v-model="queryBody.data_owner"></StatusSelect>

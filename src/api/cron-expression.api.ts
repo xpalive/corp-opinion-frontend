@@ -18,8 +18,8 @@ export interface CronExpressionMoveParam {
   direction: 'up' | 'down'
 }
 
-export function cronExpressionList() {
-  return get<CronExpression[]>('/cron_expression/list')
+export function cronExpressionList(description?: string) {
+  return get<CronExpression[]>('/cron_expression/list', { description })
 }
 
 export function addCronExpression(body: CronExpressionParam) {

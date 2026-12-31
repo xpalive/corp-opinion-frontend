@@ -1,8 +1,21 @@
 <template>
   <div>
-    <el-button type="primary" class="add-btn" @click="_openAdd">新增数据归属</el-button>
-    <el-button class="add-btn" @click="_refresh">刷新</el-button>
-    <el-table :data="ownerList" style="width: 100%">
+    <el-form inline class="search-form" @submit.prevent>
+      <el-form-item label="数据标签名称">
+        <el-input
+          v-model="queryName"
+          placeholder="请输入数据标签名称"
+          clearable
+          @keyup.enter="_search"
+        />
+      </el-form-item>
+      <el-form-item>
+        <el-button type="primary" @click="_search">查询</el-button>
+        <el-button @click="_reset">重置</el-button>
+        <el-button @click="_openAdd">新增数据归属</el-button>
+      </el-form-item>
+    </el-form>
+    <el-table :data="list" style="width: 100%">
       <el-table-column prop="code" label="数据标签" />
       <el-table-column prop="name" label="数据标签名称" />
       <el-table-column prop="sort" label="排序" width="80" />
@@ -39,10 +52,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   addDataOwner,
+  dataOwnerList,
   removeDataOwner,
   updateDataOwner,
   type DataOwner,
@@ -50,11 +64,27 @@ import {
 import { useDataOwnerStore } from '@/stores/data-owner.store'
 
 const dataOwnerStore = useDataOwnerStore()
-const ownerList = computed(() => dataOwnerStore.ownerList ?? [])
 
-const _load = (force = false) => dataOwnerStore.loadOwnerList(force)
+const list = ref<DataOwner[]>([])
+const queryName = ref('')
 
-onMounted(() => _load())
+const _load = async () => {
+  list.value = await dataOwnerList(queryName.value.trim() || undefined)
+}
+
+onMounted(() => {
+  _load()
+  dataOwnerStore.loadOwnerList()
+})
+
+const _search = () => {
+  _load()
+}
+
+const _reset = () => {
+  queryName.value = ''
+  _load()
+}
 
 const dialogVisible = ref(false)
 // id 为 0 表示新增
@@ -75,10 +105,6 @@ const _openEdit = (row: DataOwner) => {
   dialogVisible.value = true
 }
 
-const _refresh = async () => {
-  await _load(true)
-}
-
 const handleSubmit = async () => {
   const code = form.code.trim()
   const name = form.name.trim()
@@ -93,7 +119,8 @@ const handleSubmit = async () => {
   }
   dialogVisible.value = false
   // 数据变更后强制刷新缓存，其他页面的下拉和名称映射会同步更新
-  await _load(true)
+  await dataOwnerStore.loadOwnerList(true)
+  await _load()
 }
 
 const _remove = async (row: DataOwner) => {
@@ -103,12 +130,13 @@ const _remove = async (row: DataOwner) => {
     return
   }
   await removeDataOwner(row.id)
-  await _load(true)
+  await dataOwnerStore.loadOwnerList(true)
+  await _load()
 }
 </script>
 
 <style scoped>
-.add-btn {
+.search-form {
   margin-bottom: 12px;
 }
 </style>

@@ -1,7 +1,15 @@
 <template>
   <div>
-    <el-button type="primary" class="add-btn" @click="_openAdd">新增配置</el-button>
-    <el-button class="add-btn" @click="_refresh">刷新</el-button>
+    <el-form inline class="search-form" @submit.prevent>
+      <el-form-item label="数据归属">
+        <StatusSelect v-model="queryDataOwner" />
+      </el-form-item>
+      <el-form-item>
+        <el-button type="primary" @click="_search">查询</el-button>
+        <el-button @click="_reset">重置</el-button>
+        <el-button @click="_openAdd">新增配置</el-button>
+      </el-form-item>
+    </el-form>
     <el-table :data="list" style="width: 100%">
       <el-table-column prop="data_owner_name" label="数据归属" />
       <el-table-column prop="analyzer_name" label="AI分析器" />
@@ -73,6 +81,7 @@ import {
   type DataOwnerAnalyzer,
 } from '@/api/analyzer.api'
 import { useDataOwnerStore } from '@/stores/data-owner.store'
+import StatusSelect from '@/views/common/components/StatusSelect.vue'
 import LongTextPopover from '@/views/common/components/LongTextPopover.vue'
 
 const dataOwnerStore = useDataOwnerStore()
@@ -80,9 +89,19 @@ const ownerList = computed(() => dataOwnerStore.ownerList ?? [])
 
 const list = ref<DataOwnerAnalyzer[]>([])
 const options = ref<AnalyzerOption[]>([])
+const queryDataOwner = ref<string | null>('')
 
 const _load = async () => {
-  list.value = await dataOwnerAnalyzerList()
+  list.value = await dataOwnerAnalyzerList(queryDataOwner.value || undefined)
+}
+
+const _search = () => {
+  _load()
+}
+
+const _reset = () => {
+  queryDataOwner.value = ''
+  _load()
 }
 
 onMounted(async () => {
@@ -117,10 +136,6 @@ const _openEdit = (row: DataOwnerAnalyzer) => {
   dialogVisible.value = true
 }
 
-const _refresh = async () => {
-  await _load()
-}
-
 const _submit = async () => {
   if (!form.data_owner || !form.analyzer_key) {
     return ElMessage.warning('请选择数据归属和分析器')
@@ -151,7 +166,7 @@ const _remove = async (row: DataOwnerAnalyzer) => {
 </script>
 
 <style scoped>
-.add-btn {
+.search-form {
   margin-bottom: 12px;
 }
 .prompt-text {

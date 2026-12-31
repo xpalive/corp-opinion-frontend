@@ -24,8 +24,8 @@ export function postAnalyzerOptions() {
   return get<PostAnalyzerOption[]>('/post_analyzer/options')
 }
 
-export function dataOwnerPostAnalyzerList() {
-  return get<DataOwnerPostAnalyzer[]>('/post_analyzer/list')
+export function dataOwnerPostAnalyzerList(data_owner?: string) {
+  return get<DataOwnerPostAnalyzer[]>('/post_analyzer/list', { data_owner })
 }
 
 export function addDataOwnerPostAnalyzer(body: DataOwnerPostAnalyzerParam) {

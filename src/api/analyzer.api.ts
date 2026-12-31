@@ -24,8 +24,8 @@ export function analyzerOptions() {
   return get<AnalyzerOption[]>('/analyzer/options')
 }
 
-export function dataOwnerAnalyzerList() {
-  return get<DataOwnerAnalyzer[]>('/analyzer/list')
+export function dataOwnerAnalyzerList(data_owner?: string) {
+  return get<DataOwnerAnalyzer[]>('/analyzer/list', { data_owner })
 }
 
 export function addDataOwnerAnalyzer(body: DataOwnerAnalyzerParam) {

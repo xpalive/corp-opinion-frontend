@@ -25,9 +25,9 @@ export function promptList(data_owner: string) {
   return get<Prompt[]>('/prompt/list', { data_owner })
 }
 
-export function promptPaginated(pageQuery: PageQuery) {
+export function promptPaginated(pageQuery: PageQuery, name?: string) {
   return post<PageData<Prompt>>('/prompt/paginated', undefined, {
-    params: pageQuery,
+    params: { ...pageQuery, name },
   })
 }
 

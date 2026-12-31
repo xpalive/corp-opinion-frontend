@@ -13,8 +13,8 @@ export interface DataOwnerParam {
   sort: number
 }
 
-export function dataOwnerList() {
-  return get<DataOwner[]>('/data_owner/list')
+export function dataOwnerList(name?: string) {
+  return get<DataOwner[]>('/data_owner/list', { name })
 }
 
 export function addDataOwner(body: DataOwnerParam) {

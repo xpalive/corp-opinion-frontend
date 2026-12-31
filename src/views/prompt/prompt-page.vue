@@ -1,6 +1,20 @@
 <template>
   <div>
-    <el-button type="primary" class="add-btn" @click="_openAdd">新增提示词</el-button>
+    <el-form inline class="search-form" @submit.prevent>
+      <el-form-item label="提示词名称">
+        <el-input
+          v-model="queryName"
+          placeholder="请输入提示词名称"
+          clearable
+          @keyup.enter="_search"
+        />
+      </el-form-item>
+      <el-form-item>
+        <el-button type="primary" @click="_search">查询</el-button>
+        <el-button @click="_reset">重置</el-button>
+        <el-button @click="_openAdd">新增提示词</el-button>
+      </el-form-item>
+    </el-form>
     <el-table :data="pageData?.items" style="width: 100%">
       <el-table-column prop="name" label="提示词名称" width="280" show-overflow-tooltip />
       <el-table-column prop="prompt_type" label="提示词类型" width="140" />
@@ -89,9 +103,24 @@ const pageQuery = ref<PageQuery>({
   page: 1,
   size: 10,
 })
+const queryName = ref('')
 
 const _load = async () => {
-  pageData.value = await promptPaginated(pageQuery.value)
+  pageData.value = await promptPaginated(
+    pageQuery.value,
+    queryName.value.trim() || undefined,
+  )
+}
+
+const _search = () => {
+  pageQuery.value.page = 1
+  _load()
+}
+
+const _reset = () => {
+  queryName.value = ''
+  pageQuery.value.page = 1
+  _load()
 }
 
 onMounted(() => {
@@ -181,7 +210,7 @@ const _remove = async (row: Prompt) => {
 </script>
 
 <style scoped>
-.add-btn {
+.search-form {
   margin-bottom: 12px;
 }
 .content-text {
