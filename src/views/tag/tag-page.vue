@@ -1,10 +1,10 @@
 <template>
   <div>
     <el-form inline class="search-form" @submit.prevent>
-      <el-form-item label="数据分类">
+      <el-form-item label="标签分类">
         <el-select
           v-model="queryCategory"
-          placeholder="请选择数据分类"
+          placeholder="请选择标签分类"
           clearable
           filterable
           style="width: 220px"
@@ -17,11 +17,13 @@
         <el-button type="primary" @click="_search">查询</el-button>
         <el-button @click="_reset">重置</el-button>
         <el-button @click="_openAddTag">新增一级标签</el-button>
+        <el-button @click="_openUpload">导入</el-button>
+        <el-button @click="_downloadTemplate">下载模版</el-button>
       </el-form-item>
     </el-form>
     <el-table :data="tagList" :row-key="rowKey" default-expand-all style="width: 100%">
       <el-table-column prop="name" label="标签名称" />
-      <el-table-column label="数据分类">
+      <el-table-column label="标签分类">
         <template #default="{ row }">
           {{ row.data_category }}
         </template>
@@ -45,11 +47,11 @@
         <el-form-item label="标签名称" required>
           <el-input v-model="form.name" placeholder="请输入标签名称" @keyup.enter="handleSubmit" />
         </el-form-item>
-        <el-form-item label="数据分类" required>
+        <el-form-item label="标签分类" required>
           <el-autocomplete
             v-model="form.data_category"
             :fetch-suggestions="_queryCategories"
-            placeholder="请输入数据分类"
+            placeholder="请输入标签分类"
             clearable
             style="width: 100%"
           />
@@ -60,12 +62,40 @@
         <el-button type="primary" @click="handleSubmit">确定</el-button>
       </template>
     </el-dialog>
+
+    <el-dialog
+      v-model="uploadVisible"
+      title="导入标签"
+      width="500px"
+      :close-on-click-modal="false"
+    >
+      <el-upload
+        v-model:file-list="uploadFileList"
+        action=""
+        drag
+        :auto-upload="false"
+        accept=".xlsx"
+      >
+        <el-icon class="upload-icon"><UploadFilled /></el-icon>
+        <div class="text">将文件拖到此处，或点击上传</div>
+        <template #tip>
+          <div class="el-upload__tip">
+            仅支持 xlsx，表头需包含：标签分类、一级标签、二级标签；按 标签分类、一级标签、二级标签 去重导入
+          </div>
+        </template>
+      </el-upload>
+      <template #footer>
+        <el-button @click="uploadVisible = false">取消</el-button>
+        <el-button type="primary" :loading="uploading" @click="_submitUpload">确定</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { UploadFilled } from '@element-plus/icons-vue'
+import { ElMessage, ElMessageBox, type UploadFile } from 'element-plus'
 import {
   addSubTag,
   addTag,
@@ -73,7 +103,9 @@ import {
   removeSubTag,
   removeTag,
   tagCategories,
+  tagTemplateDownload,
   tagTree,
+  tagUpload,
   updateSubTag,
   updateTag,
   type SubTag,
@@ -90,7 +122,8 @@ const isSub = (row: Tag | SubTag): row is SubTag => 'tag_id' in row
 const rowKey = (row: Tag | SubTag) => `${isSub(row) ? 'sub' : 'tag'}-${row.id}`
 
 const _load = async () => {
-  tagList.value = await tagTree(queryCategory.value.trim() || undefined)
+  const keyword = (queryCategory.value || '').trim()
+  tagList.value = await tagTree(keyword || undefined)
 }
 
 const _search = () => {
@@ -133,8 +166,46 @@ const _openAddTag = () => {
   dialogVisible.value = true
 }
 
+const uploadVisible = ref(false)
+const uploading = ref(false)
+const uploadFileList = ref<UploadFile[]>([])
+
+const _openUpload = () => {
+  uploadFileList.value = []
+  uploadVisible.value = true
+}
+
+const _downloadTemplate = () => {
+  tagTemplateDownload()
+}
+
+const _submitUpload = async () => {
+  const item = uploadFileList.value[0]
+  if (!item?.raw) {
+    return ElMessage.warning('请选择文件')
+  }
+  const rawFile = item.raw
+  if (!(rawFile instanceof File)) {
+    return ElMessage.warning('文件读取异常')
+  }
+  uploading.value = true
+  try {
+    const formData = new FormData()
+    formData.append('file', rawFile)
+    const count = await tagUpload(formData)
+    ElMessage.success(`导入成功，新增 ${count} 条标签数据`)
+    uploadVisible.value = false
+    await _load()
+    await _loadCategories()
+  } catch (e) {
+    ElMessage.error((e as Error).message || '导入失败')
+  } finally {
+    uploading.value = false
+  }
+}
+
 const _openAddSub = (row: Tag) => {
-  // 新增二级标签默认继承所属一级标签的数据分类
+  // 新增二级标签默认继承所属一级标签的标签分类
   Object.assign(form, {
     id: 0,
     tagId: row.id,
@@ -163,7 +234,7 @@ const handleSubmit = async () => {
     return ElMessage.warning('请输入标签名称')
   }
   if (!dataCategory) {
-    return ElMessage.warning('请输入数据分类')
+    return ElMessage.warning('请输入标签分类')
   }
   const param = { name, data_category: dataCategory }
   if (form.isSub) {
@@ -209,5 +280,12 @@ const _remove = async (row: Tag | SubTag) => {
 <style scoped>
 .search-form {
   margin-bottom: 12px;
+}
+.upload-icon {
+  font-size: 40px;
+  color: #909399;
+}
+.text {
+  color: #606266;
 }
 </style>

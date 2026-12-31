@@ -1,4 +1,4 @@
-import { del, get, post, put } from '@/utils/request'
+import { del, downloadBlob, get, post, put, upload } from '@/utils/request'
 
 export interface SubTag {
   id: number
@@ -69,4 +69,12 @@ export function removeSubTag(id: number) {
 
 export function moveTag(body: TagMoveParam) {
   return post<void>('/tag/move', body)
+}
+
+export function tagUpload(formData: FormData) {
+  return upload<number>('/tag/upload', formData)
+}
+
+export function tagTemplateDownload() {
+  return downloadBlob('/tag/template')
 }
