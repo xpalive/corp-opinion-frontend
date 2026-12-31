@@ -44,6 +44,9 @@
 
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="400px">
       <el-form label-width="80px" @submit.prevent>
+        <el-form-item v-if="form.isSub && !form.id" label="一级标签">
+          <el-input :model-value="form.parentName" disabled />
+        </el-form-item>
         <el-form-item label="标签名称" required>
           <el-input v-model="form.name" placeholder="请输入标签名称" @keyup.enter="handleSubmit" />
         </el-form-item>
@@ -53,6 +56,7 @@
             :fetch-suggestions="_queryCategories"
             placeholder="请输入标签分类"
             clearable
+            :disabled="form.isSub"
             style="width: 100%"
           />
         </el-form-item>
@@ -63,12 +67,7 @@
       </template>
     </el-dialog>
 
-    <el-dialog
-      v-model="uploadVisible"
-      title="导入标签"
-      width="500px"
-      :close-on-click-modal="false"
-    >
+    <el-dialog v-model="uploadVisible" title="导入标签" width="500px" :close-on-click-modal="false">
       <el-upload
         v-model:file-list="uploadFileList"
         action=""
@@ -80,7 +79,8 @@
         <div class="text">将文件拖到此处，或点击上传</div>
         <template #tip>
           <div class="el-upload__tip">
-            仅支持 xlsx，表头需包含：标签分类、一级标签、二级标签；按 标签分类、一级标签、二级标签 去重导入
+            仅支持 xlsx，表头需包含：标签分类、一级标签、二级标签；按 标签分类、一级标签、二级标签
+            去重导入
           </div>
         </template>
       </el-upload>
@@ -155,14 +155,24 @@ const form = reactive({
   id: 0,
   tagId: 0,
   isSub: false,
+  parentName: '',
   name: '',
   data_category: '',
 })
 
-const dialogTitle = computed(() => `${form.id ? '修改' : '新增'}${form.isSub ? '小' : '大'}标签`)
+const dialogTitle = computed(
+  () => `${form.id ? '修改' : '新增'}${form.isSub ? '二级' : '一级'}标签`,
+)
 
 const _openAddTag = () => {
-  Object.assign(form, { id: 0, tagId: 0, isSub: false, name: '', data_category: '' })
+  Object.assign(form, {
+    id: 0,
+    tagId: 0,
+    isSub: false,
+    parentName: '',
+    name: '',
+    data_category: '',
+  })
   dialogVisible.value = true
 }
 
@@ -210,6 +220,7 @@ const _openAddSub = (row: Tag) => {
     id: 0,
     tagId: row.id,
     isSub: true,
+    parentName: row.name,
     name: '',
     data_category: row.data_category,
   })
@@ -221,6 +232,7 @@ const _openEdit = (row: Tag | SubTag) => {
     id: row.id,
     tagId: isSub(row) ? row.tag_id : 0,
     isSub: isSub(row),
+    parentName: '',
     name: row.name,
     data_category: row.data_category,
   })
